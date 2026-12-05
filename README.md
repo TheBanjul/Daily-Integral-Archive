@@ -1,4 +1,6 @@
-# My Math Archive
+# The Daily Integral Archive
+
+This is PURE Ai slop!!! But so is the daily integral so I dont care!
 
 My Math Archive is a calendar-based website for practicing integrals and keeping your own mathematics problems.
 
