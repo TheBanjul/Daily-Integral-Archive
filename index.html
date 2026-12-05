@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111a27">
+    <title>My Math Archive</title>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [["\\(", "\\)"]],
+          displayMath: [["\\[", "\\]"]]
+        }
+      };
+    </script>
+    <script src="builtin-puzzles.js" defer></script>
+    <script src="beginner-puzzles.js" defer></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <script src="math-renderer.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="topline">
+      <span>A personal library for the problems you create</span>
+      <span class="topline-note">YOUR ARCHIVE · YOUR RULES</span>
+    </div>
+
+    <header class="site-header">
+      <a class="wordmark" href="index.html" aria-label="My Math Archive home">
+        <span class="wordmark-mark" aria-hidden="true">∫</span>
+        <span>MY MATH ARCHIVE</span>
+      </a>
+      <div class="header-actions">
+        <button class="icon-button theme-button" id="theme-button" type="button" aria-label="Switch to light mode">☼</button>
+        <button class="button button-quiet" id="import-button" type="button">Import JSON</button>
+        <button class="button button-quiet" id="export-button" type="button">Export</button>
+        <button class="button button-primary" id="add-puzzle-button" type="button">＋ Add a problem</button>
+      </div>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+    </header>
+
+    <main class="page">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">THE ARCHIVE</p>
+        <h1 id="page-title">Your Past <span>Problems</span></h1>
+        <p class="intro-copy">A calendar for the problems you want to keep coming back to.</p>
+      </section>
+
+      <div class="archive-summary" aria-live="polite">
+        <span class="summary-dot" aria-hidden="true"></span>
+        <span id="archive-count">0 problems saved</span>
+      </div>
+
+      <nav class="category-nav" aria-label="Filter by subject" id="category-nav"></nav>
+
+      <section class="archive-panel" aria-label="Problem calendar">
+        <div class="calendar-toolbar">
+          <div class="month-controls">
+            <button class="icon-button" id="previous-month" type="button" aria-label="Previous month">‹</button>
+            <h2 id="month-label" aria-live="polite"></h2>
+            <button class="icon-button" id="next-month" type="button" aria-label="Next month">›</button>
+          </div>
+          <button class="text-button" id="today-button" type="button">Today</button>
+        </div>
+        <div class="calendar" id="calendar" role="grid" aria-label="Monthly archive calendar"></div>
+      </section>
+
+      <section class="day-section" aria-labelledby="selected-date">
+        <div class="day-heading">
+          <div>
+            <p class="eyebrow">YOUR ARCHIVE</p>
+            <h2 id="selected-date"></h2>
+          </div>
+          <button class="button button-outline" id="add-day-button" type="button">＋ Add problem</button>
+        </div>
+        <div id="day-problems" class="problem-list"></div>
+      </section>
+
+      <p class="privacy-note">Your archive is stored in this browser. Export a JSON backup whenever you like.</p>
+      <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+    </main>
+
+    <dialog class="dialog" id="puzzle-dialog" aria-labelledby="form-title">
+      <form id="puzzle-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">MAKE IT YOURS</p>
+            <h2 id="form-title">Add a problem</h2>
+          </div>
+          <button class="icon-button close-button" type="button" data-close-dialog aria-label="Close">×</button>
+        </div>
+        <label>
+          Date
+          <input id="puzzle-date" name="date" type="date" required>
+        </label>
+        <label>
+          Subject
+          <select id="puzzle-category" name="category" required></select>
+        </label>
+        <label>
+          Difficulty
+          <select id="puzzle-difficulty" name="difficulty" required></select>
+        </label>
+        <label>
+          Title
+          <input id="puzzle-title" name="title" type="text" maxlength="120" placeholder="Give your problem a name" required>
+        </label>
+        <label>
+          Problem <span class="optional">(LaTeX: wrap math in \( ... \) or \[ ... \])</span>
+          <textarea id="puzzle-prompt" name="prompt" rows="4" placeholder="Write the question or expression" required></textarea>
+        </label>
+        <label>
+          Expected answer <span class="optional">(optional, exact text match)</span>
+          <input id="puzzle-answer" name="answer" type="text" maxlength="500" placeholder="Add an answer key">
+        </label>
+        <label>
+          Hint <span class="optional">(optional)</span>
+          <textarea id="puzzle-hint" name="hint" rows="2" placeholder="Add a hint"></textarea>
+        </label>
+        <label>
+          Notes or solution <span class="optional">(optional)</span>
+          <textarea id="puzzle-solution" name="solution" rows="3" placeholder="Add a hint, derivation, or solution"></textarea>
+        </label>
+        <div class="dialog-actions">
+          <button class="button button-quiet" type="button" data-close-dialog>Cancel</button>
+          <button class="button button-primary" type="submit">Save problem</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog date-dialog" id="date-dialog" aria-labelledby="date-title">
+      <div class="date-dialog-heading">
+        <p class="eyebrow" id="date-category"></p>
+        <h2 id="date-title"></h2>
+      </div>
+      <div class="difficulty-list" id="difficulty-list"></div>
+      <button class="button date-close-button" type="button" data-close-dialog>Close</button>
+    </dialog>
+
+    <dialog class="dialog detail-dialog" id="detail-dialog" aria-labelledby="detail-title">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow" id="detail-meta"></p>
+          <h2 id="detail-title"></h2>
+        </div>
+        <button class="icon-button close-button" type="button" data-close-dialog aria-label="Close">×</button>
+      </div>
+      <div class="detail-body">
+        <h3>Problem</h3>
+        <p id="detail-prompt" class="detail-copy"></p>
+        <p id="detail-attribution" class="problem-attribution" hidden></p>
+        <section id="detail-solution-section" hidden>
+          <h3>Notes or solution</h3>
+          <p id="detail-solution" class="detail-copy"></p>
+        </section>
+      </div>
+      <p class="source-puzzle-note" id="source-puzzle-note" hidden>This problem is included in the archive source and will remain available.</p>
+      <div class="dialog-actions">
+        <button class="button button-primary" id="open-problem-button" type="button">Open problem</button>
+        <button class="button button-danger" id="delete-problem-button" type="button">Delete</button>
+        <button class="button button-quiet" type="button" data-close-dialog>Close</button>
+      </div>
+    </dialog>
+  </body>
+</html>

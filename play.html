@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111a27">
+    <title>Practice · My Math Archive</title>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [["\\(", "\\)"]],
+          displayMath: [["\\[", "\\]"]]
+        }
+      };
+    </script>
+    <script src="builtin-puzzles.js" defer></script>
+    <script src="beginner-puzzles.js" defer></script>
+    <script src="generated-solutions.js" defer></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <script src="math-renderer.js" defer></script>
+    <script src="play.js" defer></script>
+  </head>
+  <body class="play-page">
+    <div class="topline">
+      <span>YOUR PERSONAL PRACTICE SPACE · NO CREDITS REQUIRED</span>
+    </div>
+
+    <header class="site-header play-header">
+      <a class="wordmark" id="back-link" href="index.html">
+        <span class="wordmark-mark" aria-hidden="true">←</span>
+        <span>BACK TO ARCHIVE</span>
+      </a>
+      <div class="header-actions">
+        <span class="solution-status-star" id="solution-status-star" role="img" hidden>&#9733;</span>
+        <button class="icon-button theme-button" id="theme-button" type="button" aria-label="Switch to light mode">☼</button>
+      </div>
+    </header>
+
+    <main class="play-shell">
+      <section class="play-heading" aria-labelledby="play-title">
+        <h1 id="play-title"><span id="play-difficulty">Practice</span> <span class="heading-muted" id="play-subject">Integral</span></h1>
+        <div class="play-level-meter" id="play-level-meter" aria-hidden="true"></div>
+        <p class="play-meta" id="play-meta">A problem from your archive</p>
+      </section>
+
+      <section class="play-error" id="play-error" role="alert" hidden>
+        <h2>Problem unavailable</h2>
+        <p id="play-error-message"></p>
+        <a class="button button-primary" id="error-back-link" href="index.html">Return to archive</a>
+      </section>
+
+      <article class="challenge" id="challenge" aria-labelledby="problem-title">
+        <h2 class="screen-reader-only" id="problem-title"></h2>
+        <div class="problem-display">
+          <div class="math-prompt" id="problem-prompt"></div>
+          <p class="problem-attribution" id="problem-attribution" hidden></p>
+          <p class="practice-site-mark">MY MATH ARCHIVE</p>
+        </div>
+
+        <form class="answer-form" id="answer-form">
+          <label class="screen-reader-only" for="answer-input">Your answer</label>
+          <div class="answer-line">
+            <input id="answer-input" name="answer" type="text" autocomplete="off" placeholder="Click here to start typing your answer…" required>
+            <button class="answer-submit" type="submit" aria-label="Check answer">→</button>
+          </div>
+          <p class="answer-feedback" id="answer-feedback" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="play-tools">
+          <button class="button button-quiet" id="hint-button" type="button">Hint</button>
+          <button class="button button-quiet" id="solution-button" type="button">Show solution</button>
+        </div>
+
+        <section class="reveal-panel" id="hint-panel" aria-live="polite" hidden>
+          <p class="eyebrow">HINT</p>
+          <p id="problem-hint"></p>
+        </section>
+        <section class="worked-solution" id="solution-panel" aria-live="polite" hidden>
+          <div id="solution-answer-section" hidden>
+            <p class="solution-label" id="solution-answer-label">ANSWER</p>
+            <div class="solution-answer">
+              <div id="solution-answer"></div>
+              <span class="solution-approximation" id="solution-approximation" hidden></span>
+            </div>
+          </div>
+          <h2 class="worked-solution-heading">Worked solution</h2>
+          <div class="solution-steps" id="problem-solution"></div>
+        </section>
+      </article>
+    </main>
+  </body>
+</html>
