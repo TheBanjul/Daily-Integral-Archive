@@ -318,8 +318,10 @@ test("integrates linear products by parts and evaluates finite bounds", () => {
 test("repeats integration by parts for higher polynomial products", () => {
   const cases = [
     [String.raw`x^2e^{2x}`, x => x ** 2 * Math.exp(2 * x)],
+    [String.raw`x^2e^{-x}`, x => x ** 2 * Math.exp(-x)],
     [String.raw`-2x^3\sin(-3x)`, x => -2 * x ** 3 * Math.sin(-3 * x)],
-    [String.raw`3x^4\cos(2x)`, x => 3 * x ** 4 * Math.cos(2 * x)]
+    [String.raw`3x^4\cos(2x)`, x => 3 * x ** 4 * Math.cos(2 * x)],
+    [String.raw`x^8\sin(x)`, x => x ** 8 * Math.sin(x)]
   ];
   for (const [integrand, expected] of cases) {
     const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "parts");
@@ -330,9 +332,13 @@ test("repeats integration by parts for higher polynomial products", () => {
     }
     const definite = context.solveUsingMethod(String.raw`\int_{-1}^{1} ` + integrand + " dx", "parts");
     assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(1) - value(-1))) < 1e-10, integrand);
+    const reversed = context.solveUsingMethod(String.raw`\int_{1}^{-1} ` + integrand + " dx", "parts");
+    assert.ok(Math.abs(context.numericAnswer(reversed.answer).value - (value(-1) - value(1))) < 1e-10, integrand);
+    assert.equal(context.solveUsingMethod(String.raw`\int_{1}^{1} ` + integrand + " dx", "parts").answer, String.raw`\[0\]`);
     assert.ok(definite.steps.some(step => step.title === "Repeat integration by parts"));
   }
   assert.equal(context.solveUsingMethod(String.raw`\int x^9e^{x}dx`, "parts"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int x^2e^{0x}dx`, "parts"), null);
   assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty}x^2e^{-x}dx`, "parts"), null);
 });
 
@@ -409,6 +415,7 @@ test("uses tangent substitution for reciprocal sums of squares", () => {
     [String.raw`\frac{-3}{x^{2}+1}`, x => -3 / (x * x + 1)]
   ]) {
     const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "trigsub");
+    assert.ok(solution.steps[0].math.includes(String.raw`\int\,d\theta`));
     const primitive = solution.steps[1].math.split("F(x)=")[1];
     const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
     for (const x of [-2, 0, 0.7]) {

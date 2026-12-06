@@ -840,7 +840,7 @@ function solveArctangentSubstitution(prompt) {
   const bounds = input.definite ? `_{${angle(input.lower)}}^{${angle(input.upper)}}` : "";
   const steps = [
     { title: "Use a trigonometric substitution", description: "Substitute a tangent and use the identity 1 + tan² θ = sec² θ.",
-      math: `x=${root}\\tan(\\theta),\\quad dx=${root}\\sec^{2}(\\theta)\\,d\\theta,\\quad I=${formatProduct(c, a)}\\int${bounds}d\\theta` },
+      math: `x=${root}\\tan(\\theta),\\quad dx=${root}\\sec^{2}(\\theta)\\,d\\theta,\\quad I=${formatProduct(c, a)}\\int${bounds}\\,d\\theta` },
     { title: "Substitute back", description: "Integrate with respect to θ, then replace θ with arctan(x/a).",
       math: `F(x)=${primitive}` }
   ];
