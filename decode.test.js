@@ -60,6 +60,21 @@ test("combines filters and includes suggested but not unrecorded methods", () =>
   assert.deepEqual(decode.filter(records, { difficulty: "all", type: "other", method: "unknown", evidence: "recorded", solution: "unknown" }), []);
 });
 
+test("filters decoded and not decoded questions together with other filters", () => {
+  const records = [
+    { puzzle: { difficulty: "Easy" }, details: { decoded: true, types: [], verified: ["power"], suggested: [], solution: "exact" } },
+    { puzzle: { difficulty: "Easy" }, details: { decoded: false, types: [], verified: ["power"], suggested: [], solution: "unknown" } },
+    { puzzle: { difficulty: "Hard" }, details: { decoded: true, types: [], verified: [], suggested: [], solution: "unknown" } }
+  ];
+  const filters = { decoded: "all", difficulty: "all", type: "all", method: "all", evidence: "all", solution: "all" };
+  assert.deepEqual(decode.filter(records, filters), records);
+  assert.deepEqual(decode.filter(records, { ...filters, decoded: "decoded" }), [records[0], records[2]]);
+  assert.deepEqual(decode.filter(records, { ...filters, decoded: "undecoded" }), [records[1]]);
+  assert.deepEqual(decode.filter(records, { ...filters, decoded: "decoded", difficulty: "Easy", method: "power" }), [records[0]]);
+  assert.deepEqual(decode.filter(records, { ...filters, decoded: "undecoded", solution: "exact" }), []);
+  assert.throws(() => decode.filter(records, { ...filters, decoded: "invalid" }), /Invalid decode status/);
+});
+
 test("detects multiple integrals and does not infer a solved method from its title", () => {
   const prompt = String.raw`\int_0^1\int_0^1 f(x,y)\,dx\,dy`;
   const details = decode.describe({ id: "p", prompt, title: "Integration by parts" }, {});

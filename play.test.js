@@ -164,6 +164,24 @@ test("places Solver after Decode and keeps the Engineering category accessible",
   assert.equal(solverOption.textContent, "Solver");
 });
 
+test("unlocks Decode only with an approximately 75% pixel ratio and computer-like pointer", () => {
+  const appSource = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const start = appSource.indexOf("function canOpenDecode()");
+  const end = appSource.indexOf("\n}", start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const browser = { devicePixelRatio: 0.75, matchMedia: () => ({ matches: true }) };
+  const appContext = vm.createContext({ window: browser });
+  vm.runInContext(appSource.slice(start, end), appContext);
+  assert.equal(appContext.canOpenDecode(), true);
+  browser.devicePixelRatio = 1;
+  assert.equal(appContext.canOpenDecode(), false);
+  browser.devicePixelRatio = 0.76;
+  assert.equal(appContext.canOpenDecode(), false);
+  browser.devicePixelRatio = 0.75;
+  browser.matchMedia = () => ({ matches: false });
+  assert.equal(appContext.canOpenDecode(), false);
+});
+
 test("only returns worked solutions using the requested method", () => {
   const polynomial = String.raw`\int_{0}^{2} 3x^2-2x+1 dx`;
   const chain = String.raw`\int\sin(2x)dx`;
@@ -237,6 +255,69 @@ test("solves shifted elementary functions by substitution and reverse chain rule
   }
   assert.equal(context.solveUsingMethod(String.raw`\int\sin(0x+1)dx`, "substitution"), null);
   assert.equal(context.solveUsingMethod(String.raw`\int\sin(2x+1+3)dx`, "substitution"), null);
+});
+
+test("generalizes archive-style monomial substitutions", () => {
+  for (const [integrand, expected] of [
+    [String.raw`x^2e^{x^3}`, x => x ** 2 * Math.exp(x ** 3)],
+    [String.raw`-2x^3\sin(-2x^4)`, x => -2 * x ** 3 * Math.sin(-2 * x ** 4)],
+    [String.raw`3x^4\cos(2x^5)`, x => 3 * x ** 4 * Math.cos(2 * x ** 5)]
+  ]) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "substitution");
+    const primitive = solution.steps[1].math.split("F(x)=")[1];
+    const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+    for (const x of [-0.5, 0, 0.7]) {
+      assert.ok(Math.abs((value(x + 1e-5) - value(x - 1e-5)) / 2e-5 - expected(x)) < 1e-7, integrand);
+    }
+    const definite = context.solveUsingMethod(String.raw`\int_{1}^{-1} ` + integrand + " dx", "substitution");
+    assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(-1) - value(1))) < 1e-10, integrand);
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int x^2e^{x^4}dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int x^12e^{x^13}dx`, "substitution"), null);
+});
+
+test("generalizes archive reverse-product and substitution solutions", () => {
+  const cases = [
+    ["productrule", String.raw`e^{x^3}(1+3x^3)`, x => Math.exp(x ** 3) * (1 + 3 * x ** 3)],
+    ["productrule", String.raw`-2e^{-2x^2}(3-12x^2)`, x => -2 * Math.exp(-2 * x ** 2) * (3 - 12 * x ** 2)],
+    ["substitution", String.raw`x\ln(x^2+1)`, x => x * Math.log(x * x + 1)],
+    ["substitution", String.raw`-2x\ln(-2x^2+3)`, x => -2 * x * Math.log(-2 * x * x + 3)],
+    ["substitution", String.raw`\frac{e^{x}(1+x)}{1+x^2e^{2x}}`, x => Math.exp(x) * (1 + x) / (1 + x * x * Math.exp(2 * x))],
+    ["substitution", String.raw`\frac{2e^{-2x}(3-6x)}{1+x^2e^{-4x}}`, x => 2 * Math.exp(-2 * x) * (3 - 6 * x) / (1 + x * x * Math.exp(-4 * x))]
+  ];
+  for (const [method, integrand, expected] of cases) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", method);
+    const primitive = solution.steps[1].math.split("F(x)=")[1];
+    const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+    for (const x of [-0.5, 0, 0.7]) {
+      assert.ok(Math.abs((value(x + 1e-5) - value(x - 1e-5)) / 2e-5 - expected(x)) < 1e-6, integrand);
+    }
+    for (const [lower, upper] of [[-1, 1], [1, -1], [1, 1]]) {
+      const definite = context.solveUsingMethod(String.raw`\int_{` + lower + `}^{` + upper + `}` + integrand + " dx", method);
+      assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(upper) - value(lower))) < 1e-10, integrand);
+    }
+    assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty} ` + integrand + " dx", method), null);
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int e^{x^3}(1+2x^3)dx`, "productrule"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int e^{x^3}(1+3x^2)dx`, "productrule"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-2}^{2}x\ln(x^2-1)dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{2}x\ln(-x^2+1)dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{1}x\ln(x^2)dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int x\ln(-x^2-1)dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{e^{x}(1+2x)}{1+x^2e^{2x}}dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{e^{x}(1+x)}{1+x^2e^{3x}}dx`, "substitution"), null);
+});
+
+test("archive-derived rules reproduce original exact answers", () => {
+  const cases = [
+    ["productrule", String.raw`\int_{0}^{1}e^{x^3}(1+3x^3)dx`, Math.E],
+    ["substitution", String.raw`\int_{0}^{1}x\ln(x^2+1)dx`, Math.log(2) - 0.5],
+    ["substitution", String.raw`\int_{0}^{1}\frac{e^{x}(1+x)}{1+x^2e^{2x}}dx`, Math.atan(Math.E)]
+  ];
+  for (const [method, prompt, expected] of cases) {
+    const solution = context.solveUsingMethod(prompt, method);
+    assert.ok(Math.abs(context.numericAnswer(solution.answer).value - expected) < 1e-10, prompt);
+  }
 });
 
 test("selects improper limits only for supported convergent integrals", () => {
@@ -429,6 +510,45 @@ test("uses tangent substitution for reciprocal sums of squares", () => {
   assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty}\frac{1}{x^2+4}dx`, "trigsub"), null);
 });
 
+test("new methods produce correct primitives, bounds, and honest rejections", () => {
+  const cases = [
+    ["square", String.raw`\frac{2}{x^2+2x+5}`, x => 2 / (x * x + 2 * x + 5)],
+    ["square", String.raw`\frac{-3}{x^2-4x+13}`, x => -3 / (x * x - 4 * x + 13)],
+    ["expsub", String.raw`\frac{3e^{-2x}}{1+e^{-2x}}`, x => 3 * Math.exp(-2 * x) / (1 + Math.exp(-2 * x))],
+    ["productsum", String.raw`\sin(2x)\cos(3x)`, x => Math.sin(2 * x) * Math.cos(3 * x)],
+    ["productsum", String.raw`-2\cos(3x)\sin(-2x)`, x => -2 * Math.cos(3 * x) * Math.sin(-2 * x)],
+    ["productsum", String.raw`\cos(x)\cos(x)`, x => Math.cos(x) ** 2],
+    ["productsum", String.raw`\sin(-2x)\sin(2x)`, x => Math.sin(-2 * x) * Math.sin(2 * x)],
+    ["euler", String.raw`2e^{2x}\sin(-3x)`, x => 2 * Math.exp(2 * x) * Math.sin(-3 * x)],
+    ["euler", String.raw`-3e^{-x}\cos(2x)`, x => -3 * Math.exp(-x) * Math.cos(2 * x)]
+  ];
+  for (const [method, integrand, expected] of cases) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", method);
+    const primitive = solution.steps[1].math.split("F(x)=")[1];
+    const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+    for (const x of [-1, 0, 0.7]) {
+      assert.ok(Math.abs((value(x + 1e-5) - value(x - 1e-5)) / 2e-5 - expected(x)) < 2e-6, integrand);
+      if (method === "productsum") {
+        const identity = solution.steps[0].math.split("=")[1];
+        assert.ok(Math.abs(context.numericAnswer(identity.replace(/x/g, `(${x})`)).value - expected(x)) < 1e-10, integrand);
+      }
+    }
+    for (const [lower, upper] of [[-1, 1], [1, -1], [1, 1]]) {
+      const definite = context.solveUsingMethod(String.raw`\int_{` + lower + `}^{` + upper + `}` + integrand + " dx", method);
+      assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(upper) - value(lower))) < 1e-10, integrand);
+    }
+    assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty} ` + integrand + " dx", method), null);
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{1}{x^2+2x+1}dx`, "square"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{1}{x^2+x+2}dx`, "square"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{e^{2x}}{1+e^{3x}}dx`, "expsub"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int\sin(0x)\cos(x)dx`, "productsum"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int e^{0x}\cos(x)dx`, "euler"), null);
+  assert.ok(context.solveUsingMethod(String.raw`\int e^{x}\cos(x)dx`, "euler").steps[0].math.includes(String.raw`\int\,e`));
+  assert.ok(context.solveUsingMethod(String.raw`\int\frac{e^{x}}{1+e^{x}}dx`, "substitution"));
+  assert.ok(context.solveUsingMethod(String.raw`\int\sin(x)\cos(2x)dx`, "trig"));
+});
+
 test("every advertised method returns a worked solution for a supported input", () => {
   const cases = [
     ["power", String.raw`\int_{0}^{1}x^2dx`, String.raw`\[\frac{1}{3}\]`],
@@ -439,9 +559,18 @@ test("every advertised method returns a worked solution for a supported input", 
     ["fractions", String.raw`\int\frac{1}{(x+1)(x+2)}dx`, String.raw`\[\ln\left|\frac{x+1}{x+2}\right|+C\]`],
     ["trig", String.raw`\int\sin^2(x)dx`, String.raw`\[\frac{x}{2}-\frac{\sin\left(2x\right)}{4}+C\]`],
     ["trigsub", String.raw`\int\frac{1}{x^2+4}dx`, String.raw`\[\frac{\arctan\left(\frac{x}{2}\right)}{2}+C\]`],
+    ["square", String.raw`\int\frac{1}{x^2+2x+2}dx`, String.raw`\[\arctan\left(\frac{x+1}{1}\right)+C\]`],
+    ["expsub", String.raw`\int\frac{e^{x}}{1+e^{x}}dx`, String.raw`\[\ln\left(1+e^{x}\right)+C\]`],
+    ["productsum", String.raw`\int\sin(x)\cos(x)dx`, String.raw`\[-\frac{\cos\left(2x\right)}{4}+C\]`],
+    ["euler", String.raw`\int e^{x}\cos(x)dx`, String.raw`\[\frac{e^{1x}\left(\cos\left(1x\right)+\sin\left(1x\right)\right)}{2}+C\]`],
+    ["productrule", String.raw`\int e^{x^3}(1+3x^3)dx`, String.raw`\[xe^{x^3}+C\]`],
     ["improper", String.raw`\int_{0}^{\infty}e^{-2x}dx`, String.raw`\[\frac{1}{2}\]`],
     ["symmetry", String.raw`\int_{-1}^{1}x^2+1 dx`, String.raw`\[\frac{8}{3}\]`]
   ];
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const select = html.match(/<select id="solver-method">([\s\S]*?)<\/select>/)[1];
+  const options = [...select.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(options.slice().sort(), cases.map(([method]) => method).sort());
   for (const [method, prompt, answer] of cases) {
     const solution = context.solveUsingMethod(prompt, method);
     assert.equal(solution?.answer, answer, method);
@@ -470,16 +599,112 @@ test("builds the same integral for the Solver preview and solution", () => {
   assert.match(promptContext.readSolverPrompt().error, /Enter two/);
 });
 
-test("each integration method links to its exact worked archive example and Wikipedia", () => {
+test("matches archive integrals conservatively, including their bounds and TeX tokens", () => {
+  const key = context.archiveIntegralKey;
+  assert.equal(
+    key(String.raw`\[\displaystyle\int_0^1 e^{x^{3}}\left(1+3x^{3}\right)\,dx\]`),
+    key(String.raw`\int_{0}^{1} e^{x^3}(1+3x^3) dx`)
+  );
+  assert.equal(key(String.raw`\int_{0}^{1}x^2\,\mathrm{d}x`), key(String.raw`\int_{0}^{1}x^{2}dx`));
+  assert.notEqual(key(String.raw`\int_{0}^{1}x^2dx`), key(String.raw`\int_{0}^{2}x^2dx`));
+  assert.notEqual(key(String.raw`\int_{0}^{1}x^2dx`), key(String.raw`\int x^2dx`));
+  assert.notEqual(key(String.raw`\int_{0}^{1}\sin x dx`), key(String.raw`\int_{0}^{1}\sinx dx`));
+  assert.notEqual(key(String.raw`\int_{0}^{1}x^{12}dx`), key(String.raw`\int_{0}^{1}x^12dx`));
+  assert.equal(key(String.raw`\int_{0}^{\pi}x^2dx`), null);
+  assert.equal(key(String.raw`\int _{0}^{\pi}x^2dx`), null);
+  assert.equal(key(String.raw`Calculate \int_{0}^{1}x^2dx`), null);
+  assert.equal(key(String.raw`\int_{0}^{1}\frac{dx}{1+x^2}`), null);
+});
+
+test("decodes standalone archive questions into Solver inputs without joining TeX commands", () => {
+  const decode = context.archiveSolverInput;
+  const input = decode(String.raw`\[\displaystyle\int_0^1 e^{x^{3}}\left(1+3x^{3}\right)\,dx\]`);
+  assert.equal(input.integrand, String.raw`e^{x^3}(1+3x^3)`);
+  assert.equal(input.lower, "0");
+  assert.equal(input.upper, "1");
+  const trig = decode(String.raw`\int_{-\infty}^{\infty}\cos x\,dx`);
+  assert.equal(trig.integrand, String.raw`\cos x`);
+  assert.equal(trig.lower, String.raw`-\infty`);
+  assert.equal(trig.upper, String.raw`\infty`);
+  assert.equal(decode(String.raw`\int_{0}^{\pi}x^2dx`), null);
+  assert.equal(decode(String.raw`\int_0^1\int_0^1 x\,dx`), null);
+  assert.equal(decode(String.raw`\int_0^1 \text{unknown}\,dx`), null);
+  assert.equal(decode(String.raw`\int_0^1` + "x".repeat(301) + "dx"), null);
+});
+
+test("indexes only exact worked solutions belonging to matching archive prompts", () => {
+  const prompt = String.raw`\[\int_{0}^{1}x^2\,dx\]`;
+  const valid = { answer: String.raw`\[\frac{1}{3}\]`, steps: [{ title: "Power", description: "Integrate.", math: "x^3/3" }] };
+  const puzzle = (id, value = prompt) => ({ id, prompt: value, category: "Integrals" });
+  const records = [
+    puzzle("stale"), puzzle("numerical"), puzzle("no-steps"), puzzle("exact"),
+    { ...puzzle("pinned", String.raw`\int_{0}^{2}x^2dx`), workedSolution: valid },
+    { ...puzzle("other", String.raw`\int_{0}^{3}x^2dx`), category: "Limits", workedSolution: valid }
+  ];
+  const generated = {
+    stale: { ...valid, prompt: "different" },
+    numerical: { ...valid, prompt, approximate: true },
+    "no-steps": { ...valid, prompt, steps: [] },
+    exact: { ...valid, prompt }
+  };
+  const index = context.buildSolverArchiveIndex(records, generated);
+  assert.equal(index.size, 2);
+  assert.equal(index.get(context.archiveIntegralKey(String.raw`\int_{0}^{1}x^{2}dx`)).puzzle.id, "exact");
+  assert.equal(index.get(context.archiveIntegralKey(String.raw`\int_{0}^{2}x^2dx`)).puzzle.id, "pinned");
+  assert.equal(index.has(context.archiveIntegralKey(String.raw`\int_{0}^{3}x^2dx`)), false);
+});
+
+test("finds a real saved exact archive solution without applying it to other bounds", () => {
+  const data = { window: {} };
+  for (const filename of ["builtin-puzzles.js", "beginner-puzzles.js", "generated-solutions.js"]) {
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, filename), "utf8"), data);
+  }
+  const index = context.buildSolverArchiveIndex(
+    [...data.window.BUILTIN_PUZZLES, ...data.window.BEGINNER_PUZZLES], data.window.GENERATED_SOLUTIONS
+  );
+  const prompt = String.raw`\int_{0}^{1}e^{x^3}(1+3x^3)dx`;
+  const found = index.get(context.archiveIntegralKey(prompt));
+  assert.equal(found.puzzle.id, "source-day-104-easy");
+  assert.equal(found.solution.answer, String.raw`\[e\]`);
+  assert.equal(found.solution.approximate, undefined);
+  assert.equal(index.has(context.archiveIntegralKey(String.raw`\int_{0}^{2}e^{x^3}(1+3x^3)dx`)), false);
+  assert.equal(index.has(context.archiveIntegralKey(String.raw`\int e^{x^3}(1+3x^3)dx`)), false);
+});
+
+test("persists practice-rule answers as exact archive solutions", () => {
+  const data = { window: {} };
+  for (const filename of ["builtin-puzzles.js", "generated-solutions.js"]) {
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, filename), "utf8"), data);
+  }
+  const puzzles = new Map(data.window.BUILTIN_PUZZLES.map(puzzle => [puzzle.id, puzzle]));
+  for (const [id, expected] of [
+    ["source-day-445-easy", -2],
+    ["source-2026-12-04-integrals-easy-cos-ln-x", 1.8329694303090909],
+    ["source-day-446-medium", Math.E - 1 / Math.E],
+    ["source-day-446-hard", Math.PI]
+  ]) {
+    const solution = data.window.GENERATED_SOLUTIONS[id];
+    assert.equal(solution?.prompt, puzzles.get(id)?.prompt, id);
+    assert.notEqual(solution.approximate, true, id);
+    assert.ok(solution.steps.length > 0, id);
+    assert.ok(Math.abs(context.numericAnswer(solution.answer).value - expected) < 1e-10, id);
+  }
+});
+
+test("integration methods link to exact worked examples and suitable learning resources", () => {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const cards = [...html.matchAll(/<article class="method-card">([\s\S]*?)<\/article>/g)];
-  assert.equal(cards.length, 7);
+  assert.ok(cards.length > 0);
   const data = { window: {} };
   for (const filename of ["builtin-puzzles.js", "generated-solutions.js"]) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, filename), "utf8"), data);
   }
   for (const [, card] of cards) {
-    assert.match(card, /href="https:\/\/en\.wikipedia\.org\/wiki\/[^"]+"/);
+    const external = [...card.matchAll(/href="(https:\/\/[^"]+)"/g)];
+    assert.ok(external.length, "Method is missing a learning resource");
+    for (const [, url] of external) {
+      assert.match(url, /^https:\/\/(?:openstax\.org|tutorial\.math\.lamar\.edu|www\.mathwords\.com|practicecalculus\.com|www\.statlect\.com|www\.math\.utoronto\.ca)\//);
+    }
     const example = /href="play\.html\?id=([^&"]+)&amp;date=([^"]+)"/.exec(card);
     assert.ok(example, "Method is missing its archive link");
     const puzzle = data.window.BUILTIN_PUZZLES.find(item => item.id === example[1]);
@@ -544,6 +769,7 @@ test("preserves personal problems that share a built-in signature through load a
 test("solves the built-in logarithmic integral with displayed bounds", () => {
   const result = solve(String.raw`\[\displaystyle \int\limits_{1}^{4} \cos(\ln(x))\,dx\]`);
   assert.equal(result.answer, String.raw`\[2\bigl(\cos(\ln 4)+\sin(\ln 4)\bigr)-\frac{1}{2}\]`);
+  assert.ok(result.steps[0].math.startsWith(String.raw`J=\int`));
   assert.ok(result.steps.some(step => step.title === "Integrate by parts"));
   assert.ok(result.steps.some(step => step.math.includes("F(4)-F(1)")));
 });

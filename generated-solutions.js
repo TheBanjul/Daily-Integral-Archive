@@ -9902,5 +9902,108 @@ window.GENERATED_SOLUTIONS = {
         "math": "\\mu=2,\\quad\\nu=\\frac{2}{3},\\qquad I=1\\,\\Gamma\\!\\left(\\frac{4}{3}\\right)\\Gamma\\!\\left(\\frac{2}{3}\\right)=\\frac{2 \\sqrt{3} \\pi}{9}"
       }
     ]
+  },
+  "source-day-445-easy": {
+    "prompt": "\\[\\displaystyle \\begin{gathered}\\text{Let } \\int_{5}^{21} \\frac{1}{x\\sqrt{x+4}} \\, dx = a \\ln(3) + b \\ln(5) + c \\ln(7)\n\n\\\\\n\n\\text{where $a,b,c$ are rational.}  \\text{ Calculate } \\frac{a+b}{c}\\end{gathered}\\]",
+    "answer": "\\[-2\\]",
+    "value": -2,
+    "steps": [
+      {
+        "title": "Substitute for the square root",
+        "description": "Replace the square root with t and change both integration bounds.",
+        "math": "t=\\sqrt{x+4},\\quad x=t^2-4,\\quad dx=2t\\,dt,\\quad I=\\int_{3}^{5}\\frac{2}{t^2-4}\\,dt"
+      },
+      {
+        "title": "Use partial fractions",
+        "description": "Factor the denominator, then integrate the two reciprocal terms.",
+        "math": "\\frac{2}{t^2-4}=\\frac{1}{2}\\left(\\frac{1}{t-2}-\\frac{1}{t+2}\\right),\\quad I=\\frac{1}{2}\\ln\\left(\\frac{(5-2)(3+2)}{(5+2)(3-2)}\\right)"
+      },
+      {
+        "title": "Identify the logarithm coefficients",
+        "description": "Factor the logarithm's argument into the specified primes and compare coefficients.",
+        "math": "I=\\frac{\\ln(3)}{2}+\\frac{\\ln(5)}{2}-\\frac{\\ln(7)}{2},\\quad a=\\frac{1}{2},\\quad b=\\frac{1}{2},\\quad c=-\\frac{1}{2}"
+      },
+      {
+        "title": "Calculate the requested expression",
+        "description": "Substitute the coefficients into the expression requested in the question.",
+        "math": "\\frac{a+b}{c}=-2"
+      }
+    ]
+  },
+  "source-2026-12-04-integrals-easy-cos-ln-x": {
+    "prompt": "\\[\\displaystyle \\int\\limits_{1}^{4} \\cos(\\ln(x))\\,dx\\]",
+    "answer": "\\[2\\bigl(\\cos(\\ln 4)+\\sin(\\ln 4)\\bigr)-\\frac{1}{2}\\]",
+    "value": 1.8329694303090909,
+    "steps": [
+      {
+        "title": "Make a substitution",
+        "description": "To find an antiderivative, let \\(u=\\ln x\\), so \\(x=e^u\\) and \\(dx=e^u\\,du\\).",
+        "math": "J=\\int e^u\\cos u\\,du"
+      },
+      {
+        "title": "Integrate by parts",
+        "description": "Apply integration by parts twice and collect the original antiderivative.",
+        "math": "J=e^u\\cos u+\\int e^u\\sin u\\,du,\\qquad \\int e^u\\sin u\\,du=e^u\\sin u-J"
+      },
+      {
+        "title": "Solve and substitute back",
+        "description": "Solve for the integral, then replace \\(u\\) with \\(\\ln x\\). The antiderivative is valid for \\(x>0\\).",
+        "math": "F(x)=\\frac{x}{2}\\bigl(\\cos(\\ln x)+\\sin(\\ln x)\\bigr)"
+      },
+      {
+        "title": "Evaluate the bounds",
+        "description": "Subtract the value at the lower bound from the value at the upper bound.",
+        "math": "F(4)-F(1)=2\\bigl(\\cos(\\ln 4)+\\sin(\\ln 4)\\bigr)-\\frac{1}{2}"
+      }
+    ]
+  },
+  "source-day-446-medium": {
+    "prompt": "\\[\\displaystyle \\begin{gathered}\\text{Find the arc length of } y = \\cosh(x) \\text{ that lies}\n\n\\\\ \\text{below the horizontal line } y = \\frac{e}{2} + \\frac{1}{2e}\\end{gathered}\\]",
+    "answer": "\\[e-\\frac{1}{e}\\]",
+    "value": 2.3504023872876028,
+    "steps": [
+      {
+        "title": "Find where the curve meets the line",
+        "description": "The curve is symmetric about the y-axis. The portion below the line lies between the two intersection points.",
+        "math": "c=\\frac{e}{2} + \\frac{1}{2e},\\qquad \\cosh x=c,\\qquad x=\\pm\\operatorname{arcosh}(c)"
+      },
+      {
+        "title": "Set up the arc length integral",
+        "description": "Differentiate the curve, then use the arc length formula and the identity \\(1+\\sinh^2 x=\\cosh^2 x\\). Since \\(\\cosh x>0\\), the square root is \\(\\cosh x\\).",
+        "math": "y'=\\sinh x,\\qquad L=\\int_{-\\operatorname{arcosh}(c)}^{\\operatorname{arcosh}(c)}\\sqrt{1+\\sinh^2 x}\\,dx"
+      },
+      {
+        "title": "Evaluate and simplify",
+        "description": "Use symmetry and integrate. The positive square root follows because the upper intersection is nonnegative.",
+        "math": "L=2\\sinh\\bigl(\\operatorname{arcosh}(c)\\bigr)=2\\sqrt{c^2-1}=e-\\frac{1}{e}"
+      }
+    ]
+  },
+  "source-day-446-hard": {
+    "prompt": "\\[\\displaystyle \\int_{-\\infty}^{\\infty} \\frac{\\cosh^{3}(x) + \\sinh(2x)}{\\sinh^{4}(x) + 2\\sinh^{3}(x) + 2} \\, dx\\]",
+    "answer": "\\[\\pi\\]",
+    "value": 3.141592653589793,
+    "steps": [
+      {
+        "title": "Substitute a hyperbolic function",
+        "description": "Use the hyperbolic identities to turn the integrand into a rational function. If the substitution reverses the bounds, reverse them back.",
+        "math": "t=\\sinh x,\\quad dt=\\cosh x\\,dx,\\quad I=\\int_{-\\infty}^{\\infty}\\frac{(t+1)^2}{t^4+2t^3+2}\\,dt"
+      },
+      {
+        "title": "Check convergence",
+        "description": "Put u = t + 1. The denominator is positive everywhere, and the integrand decays like 1/u\u00b2 at both ends, so the improper integral converges.",
+        "math": "I=\\int_{-\\infty}^{\\infty}\\frac{u^2}{(u^2-u-1)^2+u^2}\\,du"
+      },
+      {
+        "title": "Transform both branches",
+        "description": "On the positive and negative u branches, w runs from negative to positive infinity. The derivatives of the two inverse branches add to 1.",
+        "math": "w=u-\\frac1u,\\quad u_{\\pm}=\\frac{w\\pm\\sqrt{w^2+4}}2,\\quad \\frac{du_+}{dw}+\\frac{du_-}{dw}=1"
+      },
+      {
+        "title": "Evaluate the limits",
+        "description": "Combine both branches and evaluate the arctangent at the infinite bounds.",
+        "math": "I=\\int_{-\\infty}^{\\infty}\\frac{dw}{(w-1)^2+1}=\\left[\\arctan(w-1)\\right]_{-\\infty}^{\\infty}=\\pi"
+      }
+    ]
   }
 };

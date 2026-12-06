@@ -479,6 +479,79 @@ function parseIntegralPrompt(prompt) {
   return match ? { lowerText: match[1], upperText: match[2], integrand: match[3] } : null;
 }
 
+function archiveIntegralKey(prompt) {
+  const expression = prompt.trim().replace(/^\\\[|\\\]$/g, "");
+  const tokens = expression.match(/\\[A-Za-z]+|\\[^A-Za-z]|[^\s]/g);
+  if (!tokens) return null;
+  const ignored = new Set(["\\displaystyle", "\\limits", "\\left", "\\right", "\\,", "\\!", "\\;", "\\:", "\\ "]);
+  const parts = tokens.filter(token => !ignored.has(token));
+  if (parts.shift() !== "\\int") return null;
+  let position = 0;
+  function readBound(marker) {
+    if (parts[position++] !== marker) return null;
+    let value;
+    if (parts[position] === "{") {
+      const end = parts.indexOf("}", ++position);
+      if (end < 0) return null;
+      value = parts.slice(position, end).join("");
+      position = end + 1;
+    } else {
+      value = parts[position++];
+      if (value === "-" && parts[position] === "\\infty") value += parts[position++];
+    }
+    if (value === "\\infty" || value === "-\\infty") return value;
+    if (!/^-?\d+$/.test(value) || !Number.isSafeInteger(Number(value))) return null;
+    return String(Number(value));
+  }
+  let lower = null;
+  let upper = null;
+  if (parts[position] === "_" || parts[position] === "^") {
+    lower = readBound("_");
+    upper = readBound("^");
+    if (lower === null || upper === null) return null;
+  }
+  const integrand = parts.slice(position);
+  if (integrand[0] === "_" || integrand[0] === "^") return null;
+  if (integrand.slice(-5).join("") === "\\mathrm{d}x") integrand.splice(-5, 5, "d", "x");
+  if (integrand.length < 3 || integrand.at(-2) !== "d" || integrand.at(-1) !== "x") return null;
+  integrand.splice(-2);
+  for (let i = 0; i < integrand.length - 3; i += 1) {
+    if ((integrand[i] === "^" || integrand[i] === "_") && integrand[i + 1] === "{" &&
+        integrand[i + 3] === "}" && /^[A-Za-z0-9]$/.test(integrand[i + 2])) {
+      integrand.splice(i + 1, 3, integrand[i + 2]);
+    }
+  }
+  return JSON.stringify([lower, upper, integrand]);
+}
+
+function archiveSolverInput(prompt) {
+  const key = archiveIntegralKey(prompt);
+  if (!key) return null;
+  const [lower, upper, tokens] = JSON.parse(key);
+  if (tokens.some(token => ["\\int", "\\iint", "\\iiint", "\\text", "\\begin", "\\end"].includes(token))) return null;
+  const integrand = tokens.map((token, index) =>
+    index && /^\\[A-Za-z]+$/.test(tokens[index - 1]) && /^[A-Za-z]$/.test(token) ? ` ${token}` : token
+  ).join("");
+  if (integrand.length > 300) return null;
+  return { integrand, lower: lower ?? "", upper: upper ?? "" };
+}
+
+function buildSolverArchiveIndex(puzzles, generatedSolutions) {
+  const index = new Map();
+  for (const puzzle of puzzles) {
+    if (puzzle.category !== "Integrals") continue;
+    const generated = generatedSolutions[puzzle.id];
+    const solution = puzzle.workedSolution || (generated && generated.prompt === puzzle.prompt ? generated : null);
+    if (!solution || solution.approximate || typeof solution.answer !== "string" || !solution.answer.trim() ||
+        !Array.isArray(solution.steps) || !solution.steps.length ||
+        !solution.steps.every(step => step && typeof step.title === "string" &&
+          typeof step.description === "string" && typeof step.math === "string")) continue;
+    const key = archiveIntegralKey(puzzle.prompt);
+    if (key && !index.has(key)) index.set(key, { puzzle, solution });
+  }
+  return index;
+}
+
 function finiteIntegral(prompt) {
   const parsed = parseIntegralPrompt(prompt);
   if (!parsed) return null;
@@ -521,30 +594,34 @@ function solveReciprocalPower(prompt) {
   return { answer: `\\[${answer}\\]`, steps };
 }
 
-function solveQuadraticFunctionSubstitution(prompt) {
+function solveMonomialFunctionSubstitution(prompt) {
   const input = finiteIntegral(prompt);
   if (!input) return null;
-  const match = input.integrand.match(/^([+-]?\d*)x(?:\\(sin|cos)\(([+-]?\d*)x\^(?:\{2\}|2)\)|e\^\{([+-]?\d*)x\^(?:\{2\}|2)\})$/);
+  const match = input.integrand.match(/^([+-]?\d*)x(?:\^(?:\{(\d+)\}|(\d+)))?(?:\\(sin|cos)\(([+-]?\d*)x\^(?:\{(\d+)\}|(\d+))\)|e\^\{([+-]?\d*)x\^(?:\{(\d+)\}|(\d+))\})$/);
   if (!match) return null;
   const coefficient = match[1] === "" || match[1] === "+" ? 1 : match[1] === "-" ? -1 : Number(match[1]);
-  const frequencyText = match[3] === undefined ? match[4] : match[3];
+  const outerPower = Number(match[2] || match[3] || "1");
+  const innerPower = Number(match[6] || match[7] || match[9] || match[10]);
+  const frequencyText = match[5] === undefined ? match[8] : match[5];
   const frequency = frequencyText === "" || frequencyText === "+" ? 1 : frequencyText === "-" ? -1 : Number(frequencyText);
   if (!Number.isSafeInteger(coefficient) || Math.abs(coefficient) > 1000 ||
-      !Number.isSafeInteger(frequency) || !frequency || Math.abs(frequency) > 100) return null;
+      !Number.isSafeInteger(frequency) || !frequency || Math.abs(frequency) > 100 ||
+      !Number.isSafeInteger(innerPower) || innerPower < 2 || innerPower > 12 || outerPower !== innerPower - 1) return null;
   const c = BigInt(coefficient);
-  const derivative = 2n * BigInt(frequency);
-  const kind = match[2] || "exp";
+  const derivative = BigInt(innerPower) * BigInt(frequency);
+  const kind = match[4] || "exp";
   const sign = kind === "sin" ? -1n : 1n;
   const antiderivativeFunction = kind === "sin" ? "cos" : kind === "cos" ? "sin" : "exp";
   const functionAt = elementaryFunctionAt;
-  const argument = `${frequency === 1 ? "" : frequency === -1 ? "-" : frequency}x^2`;
+  const argument = `${frequency === 1 ? "" : frequency === -1 ? "-" : frequency}x^${innerPower}`;
+  const derivativePower = outerPower === 1 ? "x" : `x^{${outerPower}}`;
   const primitive = formatProduct(c * sign, derivative, functionAt(antiderivativeFunction, argument));
-  const transformed = value => BigInt(frequency) * BigInt(value) ** 2n;
+  const transformed = value => BigInt(frequency) * BigInt(value) ** BigInt(innerPower);
   const bounds = input.definite ? `_{${transformed(input.lower)}}^{${transformed(input.upper)}}` : "";
   const steps = [
-    { title: "Make a substitution", description: "Substitute the quadratic expression and rewrite the differential.",
-      math: `u=${argument},\\quad du=${derivative}x\\,dx,\\quad I=${formatProduct(c, derivative)}\\int${bounds}${functionAt(kind, "u")}\\,du` },
-    { title: "Integrate and substitute back", description: "Integrate the elementary function and replace u with the quadratic expression.",
+    { title: "Make a substitution", description: "Substitute the power of x and rewrite the differential.",
+      math: `u=${argument},\\quad du=${derivative}${derivativePower}\\,dx,\\quad I=${formatProduct(c, derivative)}\\int${bounds}${functionAt(kind, "u")}\\,du` },
+    { title: "Integrate and substitute back", description: "Integrate the elementary function and replace u with the original expression.",
       math: `F(x)=${primitive}` }
   ];
   let answer = primitive === "0" ? "C" : `${primitive}+C`;
@@ -592,6 +669,127 @@ function solveShiftedFunctionSubstitution(prompt) {
     const lower = transformed(input.lower);
     answer = upper === lower || coefficient === 0 ? "0" : formatProduct(c * sign, a,
       `\\left(${elementaryFunctionAt(antiderivativeFunction, upper)}-${elementaryFunctionAt(antiderivativeFunction, lower)}\\right)`);
+    steps.push({ title: "Evaluate the bounds", description: "Subtract the antiderivative at the lower bound from its value at the upper bound.",
+      math: `F(${input.upper})-F(${input.lower})=${answer}` });
+  }
+  return { answer: `\\[${answer}\\]`, steps };
+}
+
+function solveLogPowerSubstitution(prompt) {
+  const input = finiteIntegral(prompt);
+  if (!input) return null;
+  const match = input.integrand.match(/^([+-]?\d*)x\\ln\(([+-]?\d*)x\^(?:\{2\}|2)([+-]\d+)\)$/);
+  if (!match) return null;
+  const number = text => text === "" || text === "+" ? 1 : text === "-" ? -1 : Number(text);
+  const coefficient = number(match[1]);
+  const slope = number(match[2]);
+  const offset = Number(match[3]);
+  if (![coefficient, slope, offset].every(Number.isSafeInteger) ||
+      Math.abs(coefficient) > 1000 || !slope || Math.abs(slope) > 100 || Math.abs(offset) > 1000 ||
+      (slope < 0 && offset <= 0)) return null;
+  const at = value => slope * value * value + offset;
+  if (input.definite) {
+    const min = Math.min(input.lower, input.upper);
+    const max = Math.max(input.lower, input.upper);
+    if (at(min) <= 0 || at(max) <= 0 || (slope > 0 && min <= 0 && max >= 0 && offset <= 0)) return null;
+  }
+  const inner = `${slope === 1 ? "" : slope === -1 ? "-" : slope}x^2${offset < 0 ? offset : `+${offset}`}`;
+  const primitiveAt = value => formatProduct(BigInt(coefficient), 2n * BigInt(slope),
+    `\\left(\\left(${value}\\right)\\ln\\left(${value}\\right)-\\left(${value}\\right)\\right)`);
+  const primitive = primitiveAt(inner);
+  const bounds = input.definite ? `_{${at(input.lower)}}^{${at(input.upper)}}` : "";
+  const steps = [
+    { title: "Make a substitution", description: "On intervals where the logarithm is real, substitute its quadratic argument.",
+      math: `u=${inner},\\quad du=${2 * slope}x\\,dx,\\quad I=${formatProduct(BigInt(coefficient), 2n * BigInt(slope))}\\int${bounds}\\ln(u)\\,du` },
+    { title: "Integrate and substitute back", description: "Use integration by parts on ln(u), then restore the original expression.",
+      math: `\\int\\ln(u)\\,du=u\\ln(u)-u,\\quad F(x)=${primitive}` }
+  ];
+  let answer = coefficient === 0 ? "C" : `${primitive}+C`;
+  if (input.definite) {
+    answer = input.lower === input.upper || coefficient === 0 ? "0" :
+      `\\left(${primitiveAt(at(input.upper))}\\right)-\\left(${primitiveAt(at(input.lower))}\\right)`;
+    steps.push({ title: "Evaluate the bounds", description: "The logarithm is defined throughout the interval. Subtract the endpoint values.",
+      math: `F(${input.upper})-F(${input.lower})=${answer}` });
+  }
+  return { answer: `\\[${answer}\\]`, steps };
+}
+
+function solveExponentialProductRule(prompt) {
+  const input = finiteIntegral(prompt);
+  if (!input) return null;
+  const match = input.integrand.match(/^([+-]?\d*)e\^\{([+-]?\d*)x\^(?:\{(\d+)\}|(\d+))\}\(([^()]*)\)$/);
+  if (!match) return null;
+  const number = text => text === "" || text === "+" ? 1 : text === "-" ? -1 : Number(text);
+  const coefficient = number(match[1]);
+  const frequency = number(match[2]);
+  const power = Number(match[3] || match[4]);
+  const polynomial = parsePolynomial(match[5]);
+  if (![coefficient, frequency, power].every(Number.isSafeInteger) ||
+      Math.abs(coefficient) > 1000 || !frequency || Math.abs(frequency) > 100 ||
+      power < 1 || power > 12 || !polynomial) return null;
+  const coefficients = new Map(polynomial);
+  const constant = coefficients.get(0) || 0n;
+  if (!constant || (coefficients.get(power) || 0n) !== constant * BigInt(frequency * power) ||
+      polynomial.some(([degree, value]) => degree !== 0 && degree !== power && value !== 0n)) return null;
+  const multiplier = BigInt(coefficient) * constant;
+  const argument = `${frequency === 1 ? "" : frequency === -1 ? "-" : frequency}x^${power}`;
+  const primitiveAt = value => value === "x"
+    ? formatProduct(multiplier, 1n, `xe^{${argument}}`)
+    : formatProduct(multiplier * BigInt(value), 1n, `e^{${BigInt(frequency) * BigInt(value) ** BigInt(power)}}`);
+  const primitive = primitiveAt("x");
+  const steps = [
+    { title: "Recognize a product derivative", description: "Use the product rule backwards: differentiate x times the exponential.",
+      math: `\\frac{d}{dx}\\left(xe^{${argument}}\\right)=e^{${argument}}\\left(1${frequency < 0 ? "" : "+"}${frequency * power}x^{${power}}\\right)` },
+    { title: "Integrate the derivative", description: "The integrand is a constant multiple of this derivative.",
+      math: `F(x)=${primitive}` }
+  ];
+  let answer = multiplier === 0n ? "C" : `${primitive}+C`;
+  if (input.definite) {
+    answer = input.lower === input.upper || multiplier === 0n ? "0" :
+      `\\left(${primitiveAt(input.upper)}\\right)-\\left(${primitiveAt(input.lower)}\\right)`;
+    steps.push({ title: "Evaluate the bounds", description: "Subtract the antiderivative at the lower bound from its value at the upper bound.",
+      math: `F(${input.upper})-F(${input.lower})=${answer}` });
+  }
+  return { answer: `\\[${answer}\\]`, steps };
+}
+
+function solveExponentialArctangentSubstitution(prompt) {
+  const input = finiteIntegral(prompt);
+  if (!input) return null;
+  const match = input.integrand.match(/^\\frac\{([+-]?\d*)e\^\{([+-]?\d*)x\}\(([^()]*)\)\}\{1\+x\^(?:\{2\}|2)e\^\{([+-]?\d*)x\}\}$/);
+  if (!match) return null;
+  const number = text => text === "" || text === "+" ? 1 : text === "-" ? -1 : Number(text);
+  const coefficient = number(match[1]);
+  const frequency = number(match[2]);
+  const denominatorFrequency = number(match[4]);
+  const polynomial = parsePolynomial(match[3]);
+  if (![coefficient, frequency, denominatorFrequency].every(Number.isSafeInteger) ||
+      Math.abs(coefficient) > 1000 || !frequency || Math.abs(frequency) > 100 ||
+      denominatorFrequency !== 2 * frequency || !polynomial) return null;
+  const coefficients = new Map(polynomial);
+  const constant = coefficients.get(0) || 0n;
+  if (!constant || (coefficients.get(1) || 0n) !== constant * BigInt(frequency) ||
+      polynomial.some(([degree, value]) => degree > 1 && value !== 0n)) return null;
+  const multiplier = BigInt(coefficient) * constant;
+  const argument = frequency === 1 ? "x" : frequency === -1 ? "-x" : `${frequency}x`;
+  const u = `xe^{${argument}}`;
+  const primitiveAt = value => {
+    const inner = value === "x" ? u : `${value}e^{${frequency * value}}`;
+    return value === 0 ? "0" : formatProduct(multiplier, 1n, `\\arctan\\left(${inner}\\right)`);
+  };
+  const primitive = primitiveAt("x");
+  const transformed = value => `${value}e^{${frequency * value}}`;
+  const bounds = input.definite ? `_{${transformed(input.lower)}}^{${transformed(input.upper)}}` : "";
+  const steps = [
+    { title: "Make a substitution", description: "The numerator is a constant multiple of the derivative of x times the exponential.",
+      math: `u=${u},\\quad du=e^{${argument}}\\left(1${frequency < 0 ? frequency : `+${frequency}`}x\\right)\\,dx,\\quad I=${formatProduct(multiplier, 1n)}\\int${bounds}\\frac{1}{1+u^2}\\,du` },
+    { title: "Integrate and substitute back", description: "The denominator is positive for all real x. Integrate using the arctangent rule.",
+      math: `F(x)=${primitive}` }
+  ];
+  let answer = multiplier === 0n ? "C" : `${primitive}+C`;
+  if (input.definite) {
+    answer = input.lower === input.upper || multiplier === 0n ? "0" :
+      `\\left(${primitiveAt(input.upper)}\\right)-\\left(${primitiveAt(input.lower)}\\right)`;
     steps.push({ title: "Evaluate the bounds", description: "Subtract the antiderivative at the lower bound from its value at the upper bound.",
       math: `F(${input.upper})-F(${input.lower})=${answer}` });
   }
@@ -854,6 +1052,162 @@ function solveArctangentSubstitution(prompt) {
   return { answer: `\\[${answer}\\]`, steps };
 }
 
+function solveCompletingSquare(prompt) {
+  const input = finiteIntegral(prompt);
+  if (!input) return null;
+  const match = input.integrand.match(/^\\frac\{([+-]?\d+)\}\{x\^(?:\{2\}|2)([+-]\d*)x([+-]\d+)\}$/);
+  if (!match) return null;
+  const coefficient = Number(match[1]);
+  const linear = match[2] === "+" ? 1 : match[2] === "-" ? -1 : Number(match[2]);
+  const constant = Number(match[3]);
+  if (![coefficient, linear, constant].every(Number.isSafeInteger) ||
+      Math.abs(coefficient) > 1000 || Math.abs(linear) > 200 ||
+      Math.abs(constant) > 10000 || linear % 2 !== 0) return null;
+  const shift = linear / 2;
+  const square = constant - shift * shift;
+  const root = Math.sqrt(square);
+  if (square <= 0 || !Number.isInteger(root)) return null;
+  const inner = `x${shift < 0 ? shift : `+${shift}`}`;
+  const angle = value => `\\arctan\\left(\\frac{${value}}{${root}}\\right)`;
+  const factor = (value) => formatProduct(BigInt(coefficient), BigInt(root), angle(value));
+  const primitive = factor(inner);
+  const steps = [
+    { title: "Complete the square", description: "Rewrite the quadratic as a shifted square plus a positive square.",
+      math: `x^2${linear < 0 ? linear : `+${linear}`}x${constant < 0 ? constant : `+${constant}`}=\\left(${inner}\\right)^2+${square}` },
+    { title: "Integrate the shifted reciprocal", description: "Set u equal to the shifted x, then use the arctangent integral.",
+      math: `u=${inner},\\quad du=dx,\\quad F(x)=${primitive}` }
+  ];
+  let answer = coefficient === 0 ? "C" : `${primitive}+C`;
+  if (input.definite) {
+    answer = input.lower === input.upper || coefficient === 0 ? "0" :
+      formatProduct(BigInt(coefficient), BigInt(root),
+        `\\left(${angle(input.upper + shift)}-${angle(input.lower + shift)}\\right)`);
+    steps.push({ title: "Evaluate the bounds", description: "Subtract the antiderivative at the lower bound from its value at the upper bound.",
+      math: `F(${input.upper})-F(${input.lower})=${answer}` });
+  }
+  return { answer: `\\[${answer}\\]`, steps };
+}
+
+function solveExponentialSubstitution(prompt) {
+  const input = finiteIntegral(prompt);
+  if (!input) return null;
+  const match = input.integrand.match(/^\\frac\{([+-]?\d*)e\^\{([+-]?\d*)x\}\}\{1\+e\^\{([+-]?\d*)x\}\}$/);
+  if (!match) return null;
+  const number = text => text === "" || text === "+" ? 1 : text === "-" ? -1 : Number(text);
+  const coefficient = number(match[1]);
+  const frequency = number(match[2]);
+  if (![coefficient, frequency, number(match[3])].every(Number.isSafeInteger) ||
+      Math.abs(coefficient) > 1000 || !frequency || Math.abs(frequency) > 100 ||
+      frequency !== number(match[3])) return null;
+  const exponential = value => `e^{${value}}`;
+  const argument = frequency === 1 ? "x" : frequency === -1 ? "-x" : `${frequency}x`;
+  const logarithm = value => `\\ln\\left(1+${exponential(value)}\\right)`;
+  const factor = value => formatProduct(BigInt(coefficient), BigInt(frequency), logarithm(value));
+  const primitive = factor(argument);
+  const bounds = input.definite ? `_{1+${exponential(frequency * input.lower)}}^{1+${exponential(frequency * input.upper)}}` : "";
+  const steps = [
+    { title: "Substitute the exponential expression", description: "The denominator is positive for every real x. Its derivative is a multiple of the numerator.",
+      math: `u=1+${exponential(argument)},\\quad du=${frequency}${exponential(argument)}\\,dx,\\quad I=${formatProduct(BigInt(coefficient), BigInt(frequency))}\\int${bounds}\\frac{1}{u}\\,du` },
+    { title: "Integrate and substitute back", description: "Integrate 1/u and restore the original expression.",
+      math: `F(x)=${primitive}` }
+  ];
+  let answer = coefficient === 0 ? "C" : `${primitive}+C`;
+  if (input.definite) {
+    answer = input.lower === input.upper || coefficient === 0 ? "0" :
+      formatProduct(BigInt(coefficient), BigInt(frequency),
+        `\\left(${logarithm(frequency * input.upper)}-${logarithm(frequency * input.lower)}\\right)`);
+    steps.push({ title: "Evaluate the bounds", description: "Subtract the antiderivative at the lower bound from its value at the upper bound.",
+      math: `F(${input.upper})-F(${input.lower})=${answer}` });
+  }
+  return { answer: `\\[${answer}\\]`, steps };
+}
+
+function solveProductToSum(prompt) {
+  const input = finiteIntegral(prompt);
+  if (!input) return null;
+  const match = input.integrand.match(/^([+-]?\d*)\\(sin|cos)\(([+-]?\d*)x\)\\(sin|cos)\(([+-]?\d*)x\)$/);
+  if (!match) return null;
+  const number = text => text === "" || text === "+" ? 1 : text === "-" ? -1 : Number(text);
+  const coefficient = number(match[1]);
+  let a = number(match[3]);
+  let b = number(match[5]);
+  if (![coefficient, a, b].every(Number.isSafeInteger) ||
+      Math.abs(coefficient) > 1000 || !a || !b || Math.abs(a) > 100 || Math.abs(b) > 100) return null;
+  const same = match[2] === match[4];
+  if (!same && match[2] === "cos") [a, b] = [b, a];
+  const name = same ? "cos" : "sin";
+  const terms = same
+    ? [{ frequency: a - b, sign: 1n }, { frequency: a + b, sign: match[2] === "sin" ? -1n : 1n }]
+    : [{ frequency: a + b, sign: 1n }, { frequency: a - b, sign: 1n }];
+  const argument = (frequency, value) => value === "x" ? `${frequency}x` : `${frequency * value}`;
+  const at = (value, integrate) => joinTerms(terms.map(({ frequency, sign }) => {
+    const c = BigInt(coefficient) * sign;
+    if (!frequency) return name === "sin" ? "0" : formatProduct(c, 2n, integrate ? `${value}` : "");
+    const functionName = integrate ? name === "sin" ? "cos" : "sin" : name;
+    const numerator = integrate && name === "sin" ? -c : c;
+    const denominator = integrate ? 2n * BigInt(frequency) : 2n;
+    return formatProduct(numerator, denominator, elementaryFunctionAt(functionName, argument(frequency, value)));
+  }));
+  const primitive = at("x", true);
+  const steps = [
+    { title: "Apply a product-to-sum identity", description: "Rewrite the product as a sum of trigonometric functions.",
+      math: `${input.integrand}=${at("x", false)}` },
+    { title: "Integrate each term", description: "Use the reverse chain rule, treating any constant term separately.",
+      math: `F(x)=${primitive}` }
+  ];
+  let answer = primitive === "0" ? "C" : `${primitive}+C`;
+  if (input.definite) {
+    answer = input.lower === input.upper || coefficient === 0 ? "0" :
+      `\\left(${at(input.upper, true)}\\right)-\\left(${at(input.lower, true)}\\right)`;
+    steps.push({ title: "Evaluate the bounds", description: "Subtract the antiderivative at the lower bound from its value at the upper bound.",
+      math: `F(${input.upper})-F(${input.lower})=${answer}` });
+  }
+  return { answer: `\\[${answer}\\]`, steps };
+}
+
+function solveEulerFormula(prompt) {
+  const input = finiteIntegral(prompt);
+  if (!input) return null;
+  const match = input.integrand.match(/^([+-]?\d*)e\^\{([+-]?\d*)x\}\\(sin|cos)\(([+-]?\d*)x\)$/);
+  if (!match) return null;
+  const number = text => text === "" || text === "+" ? 1 : text === "-" ? -1 : Number(text);
+  const coefficient = number(match[1]);
+  const a = number(match[2]);
+  const b = number(match[4]);
+  if (![coefficient, a, b].every(Number.isSafeInteger) || Math.abs(coefficient) > 1000 ||
+      !a || !b || Math.abs(a) > 100 || Math.abs(b) > 100) return null;
+  const trig = match[3];
+  const denominator = BigInt(a * a + b * b);
+  const at = value => {
+    const expArg = value === "x" ? `${a}x` : `${a * value}`;
+    const trigArg = value === "x" ? `${b}x` : `${b * value}`;
+    const sine = elementaryFunctionAt("sin", trigArg);
+    const cosine = elementaryFunctionAt("cos", trigArg);
+    const sum = trig === "sin"
+      ? joinTerms([formatProduct(BigInt(a), 1n, sine), formatProduct(BigInt(-b), 1n, cosine)])
+      : joinTerms([formatProduct(BigInt(a), 1n, cosine), formatProduct(BigInt(b), 1n, sine)]);
+    return formatProduct(BigInt(coefficient), denominator, `e^{${expArg}}\\left(${sum}\\right)`);
+  };
+  const primitive = at("x");
+  const part = trig === "sin" ? "\\operatorname{Im}" : "\\operatorname{Re}";
+  const complex = `${a}${b < 0 ? b : `+${b}`}i`;
+  const bounds = input.definite ? `_{${input.lower}}^{${input.upper}}` : "";
+  const steps = [
+    { title: "Use Euler's formula", description: `Express the ${trig === "sin" ? "sine as the imaginary" : "cosine as the real"} part of a complex exponential.`,
+      math: `e^{${b}ix}=\\cos\\left(${b}x\\right)+i\\sin\\left(${b}x\\right),\\quad I=${coefficient}${part}\\int${bounds}\\,e^{(${complex})x}\\,dx` },
+    { title: "Integrate and take the real or imaginary part", description: "Integrate the exponential and rationalize the complex denominator.",
+      math: `\\int e^{(${complex})x}\\,dx=\\frac{e^{(${complex})x}}{${complex}},\\quad F(x)=${primitive}` }
+  ];
+  let answer = coefficient === 0 ? "C" : `${primitive}+C`;
+  if (input.definite) {
+    answer = input.lower === input.upper || coefficient === 0 ? "0" :
+      `\\left(${at(input.upper)}\\right)-\\left(${at(input.lower)}\\right)`;
+    steps.push({ title: "Evaluate the bounds", description: "Subtract the antiderivative at the lower bound from its value at the upper bound.",
+      math: `F(${input.upper})-F(${input.lower})=${answer}` });
+  }
+  return { answer: `\\[${answer}\\]`, steps };
+}
+
 function solveProductByParts(prompt) {
   const input = finiteIntegral(prompt);
   if (!input) return null;
@@ -994,11 +1348,16 @@ function solveUsingMethod(prompt, method) {
     power: { pattern: /^Apply the power rule/, solve: solveReciprocalPower },
     chain: { pattern: /^Use the reverse chain rule$/, solve: solveShiftedFunctionSubstitution },
     logarithm: { pattern: /^Apply the logarithm rule$/, solve: solveLinearReciprocal },
-    substitution: { pattern: /^(?:Make a substitution|Substitute a hyperbolic function)$/, solve: value => solvePowerSubstitution(value) || solveLinearReciprocal(value) || solveQuadraticFunctionSubstitution(value) || solveShiftedFunctionSubstitution(value) },
+    substitution: { pattern: /^(?:Make a substitution|Substitute a hyperbolic function)$/, solve: value => solvePowerSubstitution(value) || solveLinearReciprocal(value) || solveMonomialFunctionSubstitution(value) || solveShiftedFunctionSubstitution(value) || solveExponentialSubstitution(value) || solveLogPowerSubstitution(value) || solveExponentialArctangentSubstitution(value) },
     parts: { pattern: /^Integrate by parts$/, solve: value => solveProductByParts(value) || solveHigherProductByParts(value) || solveLogProductByParts(value) },
     fractions: { solve: value => solvePartialFractions(value) || solveThreePartialFractions(value) },
-    trig: { solve: solveTrigSquares },
+    trig: { solve: value => solveTrigSquares(value) || solveProductToSum(value) },
     trigsub: { solve: solveArctangentSubstitution },
+    square: { solve: solveCompletingSquare },
+    expsub: { solve: solveExponentialSubstitution },
+    productsum: { solve: solveProductToSum },
+    euler: { solve: solveEulerFormula },
+    productrule: { solve: solveExponentialProductRule },
     improper: { solve: solveImproperByLimit },
     symmetry: { solve: solvePolynomialSymmetry }
   };
@@ -1035,8 +1394,8 @@ function solveIntegral(prompt, answerOnly = false) {
       ? lower === upper ? "0" : joinTerms([term(upper, 1), term(lower, -1)])
       : `${antiderivative}+C`;
     const steps = answerOnly ? [] : [
-      { title: "Make a substitution", description: "Let \\(u=\\ln x\\), so \\(x=e^u\\) and \\(dx=e^u\\,du\\).", math: "I=\\int e^u\\cos u\\,du" },
-      { title: "Integrate by parts", description: "Apply integration by parts twice and collect the original integral.", math: "I=e^u\\cos u+\\int e^u\\sin u\\,du,\\qquad \\int e^u\\sin u\\,du=e^u\\sin u-I" },
+      { title: "Make a substitution", description: "To find an antiderivative, let \\(u=\\ln x\\), so \\(x=e^u\\) and \\(dx=e^u\\,du\\).", math: "J=\\int e^u\\cos u\\,du" },
+      { title: "Integrate by parts", description: "Apply integration by parts twice and collect the original antiderivative.", math: "J=e^u\\cos u+\\int e^u\\sin u\\,du,\\qquad \\int e^u\\sin u\\,du=e^u\\sin u-J" },
       { title: "Solve and substitute back", description: "Solve for the integral, then replace \\(u\\) with \\(\\ln x\\). The antiderivative is valid for \\(x>0\\).", math: `F(x)=${antiderivative}` }
     ];
     if (definite && !answerOnly) steps.push({ title: "Evaluate the bounds", description: "Subtract the value at the lower bound from the value at the upper bound.", math: `F(${upper})-F(${lower})=${answer}` });

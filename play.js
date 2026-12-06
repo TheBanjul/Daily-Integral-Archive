@@ -142,6 +142,28 @@ try {
   document.querySelector("#play-meta").textContent = dateLabel;
   document.querySelector("#problem-title").textContent = puzzle.title;
   renderMath(document.querySelector("#problem-prompt"), puzzle.prompt);
+  const fromDecode = new URLSearchParams(window.location.search).get("decode") === "1";
+  if (fromDecode) {
+    const section = document.querySelector("#decoded-question");
+    const message = document.querySelector("#decoded-message");
+    const decoded = puzzle.category === "Integrals" ? archiveSolverInput(puzzle.prompt) : null;
+    section.hidden = false;
+    message.textContent = decoded
+      ? "The integral and its bounds are extracted without changing their meaning. The Solver may not support this expression yet."
+      : "This question cannot yet be safely converted into a single Solver input.";
+    if (decoded) {
+      const bounds = decoded.lower ? `_{${decoded.lower}}^{${decoded.upper}}` : "";
+      const expression = document.querySelector("#decoded-expression");
+      expression.hidden = false;
+      renderMath(expression, `\\[\\int${bounds} ${decoded.integrand}\\,dx\\]`);
+      const input = document.querySelector("#decoded-input");
+      input.hidden = false;
+      input.textContent = `Solver integrand: ${decoded.integrand}`;
+      const link = document.querySelector("#decoded-solver-link");
+      link.href = `index.html?solverQuestion=${encodeURIComponent(puzzle.id)}`;
+      link.hidden = false;
+    }
+  }
   const attribution = document.querySelector("#problem-attribution");
   attribution.textContent = puzzle.attribution || "";
   attribution.hidden = !puzzle.attribution;
@@ -193,7 +215,7 @@ try {
   }
 
   document.querySelector("#back-link").href =
-    `index.html?date=${encodeURIComponent(puzzle.date || "")}`;
+    `index.html?date=${encodeURIComponent(puzzle.date || "")}${fromDecode ? "&view=decode" : ""}`;
 
   answerForm.addEventListener("submit", event => {
     event.preventDefault();

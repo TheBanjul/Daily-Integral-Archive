@@ -81,6 +81,11 @@
                 <option value="fractions">Partial fractions</option>
                 <option value="trig">Trigonometric identities</option>
                 <option value="trigsub">Trigonometric substitution</option>
+                <option value="productsum">Product-to-sum identities</option>
+                <option value="square">Completing the square</option>
+                <option value="expsub">Exponential substitution</option>
+                <option value="euler">Euler's formula</option>
+                <option value="productrule">Reverse product rule</option>
                 <option value="improper">Improper limits</option>
                 <option value="symmetry">Symmetry</option>
               </select>
@@ -88,16 +93,22 @@
           </div>
           <p>Leave both bounds empty for an indefinite integral, or enter two integers. For infinity, use <code>inf</code> or <code>-inf</code>.</p>
           <p>Examples: <code>\sin(2x+1)</code> (substitution), <code>x^2e^{2x}</code> (parts), <code>\frac{1}{(x+1)(x+2)(x+3)}</code> (partial fractions), <code>\frac{1}{x^2+4}</code> (trigonometric substitution).</p>
+          <p>More examples: <code>\sin(2x)\cos(3x)</code> (product-to-sum), <code>\frac{1}{x^2+2x+5}</code> (completing the square), <code>\frac{e^{x}}{1+e^{x}}</code> (exponential substitution), <code>e^{x}\cos(x)</code> (Euler's formula).</p>
+          <p>Archive-inspired variations: <code>e^{-2x^2}(1-4x^2)</code> (reverse product rule), <code>3x^2e^{x^3}</code> and <code>x\ln(x^2+1)</code> (substitution).</p>
+          <p>For an archive match, try <code>e^{x^3}(1+3x^3)</code> with bounds <code>0</code> and <code>1</code>. Archive solutions are separate from the selected method.</p>
           <div id="solver-preview-container" hidden>
             <p class="solver-preview-label">Question preview</p>
             <div class="math-prompt solution-equation" id="solver-preview" role="region" aria-label="Integral preview, scroll horizontally for long expressions" tabindex="0"></div>
           </div>
           <p id="solver-preview-message"></p>
           <p id="solver-methods" aria-live="polite"></p>
+          <p id="solver-archive-message" aria-live="polite"></p>
           <button class="button button-primary" type="submit">Solve</button>
+          <button class="button button-quiet" id="solver-archive-button" type="button" hidden>Show archive solution</button>
         </form>
         <p id="solver-message" role="status" aria-live="polite"></p>
         <section id="solver-result" class="worked-solution" aria-live="polite" hidden>
+          <p id="solver-source" hidden>Exact archive match; the saved steps may use a different method. <a id="solver-source-link">Open archive problem</a></p>
           <p class="solution-label">ANSWER</p>
           <div class="solution-equation" id="solver-answer"></div>
           <h3 class="worked-solution-heading">Worked solution</h3>
@@ -118,60 +129,150 @@
             <p class="method-formula">\[\int x^n\,dx=\frac{x^{n+1}}{n+1}+C\quad(n\ne-1),\qquad \int_a^b f(x)\,dx=F(b)-F(a)\]</p>
             <p><strong>Archive example:</strong> The exponential and logarithm cancel, leaving \(x^3+1\).</p>
             <p class="method-formula">\[\int_0^2 10^{\log_{10}(x^3+1)}\,dx=\left[\frac{x^4}{4}+x\right]_0^2=6\]</p>
-            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Fundamental_theorem_of_calculus" target="_blank" rel="noopener noreferrer">Read about the fundamental theorem of calculus on Wikipedia</a><a href="play.html?id=source-day-108-easy&amp;date=2025-12-31">Open archive example · 31 December 2025</a></div>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/1-4-integration-formulas-and-the-net-change-theorem" target="_blank" rel="noopener noreferrer">Read about integration formulas on OpenStax</a><a href="play.html?id=source-day-108-easy&amp;date=2025-12-31">Open archive example · 31 December 2025</a></div>
           </article>
           <article class="method-card">
             <p class="method-level">02 · FOUNDATIONS</p>
+            <h3>Reverse product rule</h3>
+            <p>Look for an integrand that is the derivative of a product. Differentiating a proposed product is a useful way to check the antiderivative before evaluating the bounds.</p>
+            <p class="method-formula">\[\int\bigl(f'(x)g(x)+f(x)g'(x)\bigr)\,dx=f(x)g(x)+C\]</p>
+            <p><strong>Archive example:</strong> The integrand is the derivative of \(xe^{x^3}\).</p>
+            <p class="method-formula">\[\int_0^1 e^{x^3}(1+3x^3)\,dx=\left[xe^{x^3}\right]_0^1=e\]</p>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/3-1-integration-by-parts" target="_blank" rel="noopener noreferrer">Read about the product rule and integration on OpenStax</a><a href="play.html?id=source-day-104-easy&amp;date=2025-12-27">Open archive example · 27 December 2025</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">03 · FOUNDATIONS</p>
             <h3>Substitution</h3>
             <p>Look for an inner expression and its derivative as another factor. Replace the inner expression by \(u\), rewrite the differential, and change the bounds. This is the chain rule in reverse.</p>
             <p class="method-formula">\[\int_a^b f(g(x))g'(x)\,dx=\int_{g(a)}^{g(b)} f(u)\,du\]</p>
             <p><strong>Archive example:</strong> Set \(u=x^4+x^2+1\), so \(du=2x(2x^2+1)\,dx\).</p>
             <p class="method-formula">\[\int_0^1\frac{x(2x^2+1)}{\sqrt{x^4+x^2+1}}\,dx=\sqrt{3}-1\]</p>
-            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Integration_by_substitution" target="_blank" rel="noopener noreferrer">Read about substitution on Wikipedia</a><a href="play.html?id=source-day-324-easy&amp;date=2026-08-04">Open archive example · 4 August 2026</a></div>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/1-5-substitution" target="_blank" rel="noopener noreferrer">Read about substitution on OpenStax</a><a href="play.html?id=source-day-324-easy&amp;date=2026-08-04">Open archive example · 4 August 2026</a></div>
           </article>
           <article class="method-card">
-            <p class="method-level">03 · FOUNDATIONS</p>
+            <p class="method-level">04 · FOUNDATIONS</p>
             <h3>Symmetry and reflection</h3>
             <p>Pair points equally far from the midpoint of the interval. If the two values cancel or add to a constant, the integral can simplify without finding an antiderivative. Check the integral exists before using the symmetry.</p>
             <p class="method-formula">\[\int_a^b f(x)\,dx=\frac12\int_a^b\bigl(f(x)+f(a+b-x)\bigr)\,dx\]</p>
             <p><strong>Archive example:</strong> Reflecting \(x\) to \(1-x\) changes the sign of the integrand, so the two halves cancel.</p>
             <p class="method-formula">\[\int_0^1\sin\bigl(\cos(\pi x)\bigr)\,dx=0\]</p>
-            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Even_and_odd_functions" target="_blank" rel="noopener noreferrer">Read about even and odd functions on Wikipedia</a><a href="play.html?id=source-day-171-easy&amp;date=2026-03-04">Open archive example · 4 March 2026</a></div>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/1-4-integration-formulas-and-the-net-change-theorem" target="_blank" rel="noopener noreferrer">Read about integrating even and odd functions on OpenStax</a><a href="play.html?id=source-day-171-easy&amp;date=2026-03-04">Open archive example · 4 March 2026</a></div>
           </article>
           <article class="method-card">
-            <p class="method-level">04 · INTERMEDIATE</p>
+            <p class="method-level">05 · INTERMEDIATE</p>
+            <h3>Trigonometric identities</h3>
+            <p>Rewrite powers or products of trigonometric functions using identities. This can turn a difficult-looking expression into a sum of functions with straightforward antiderivatives.</p>
+            <p class="method-formula">\[\sin^2 x=\frac{1-\cos(2x)}2,\qquad \sin^2 x\cos^2 x=\frac{1-\cos(4x)}8\]</p>
+            <p><strong>Archive example:</strong> Use \(1-\sin^2x=\cos^2x\) before applying the second identity.</p>
+            <p class="method-formula">\[\int_0^{\pi/2}(\sin^2x-\sin^4x)\,dx=\int_0^{\pi/2}\frac{1-\cos(4x)}8\,dx=\frac{\pi}{16}\]</p>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/3-2-trigonometric-integrals" target="_blank" rel="noopener noreferrer">Read about trigonometric integrals on OpenStax</a><a href="play.html?id=source-day-155-easy&amp;date=2026-02-16">Open archive example · 16 February 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">06 · INTERMEDIATE</p>
             <h3>Integration by parts</h3>
             <p>Use this reverse product rule when differentiating one factor simplifies it and another factor is easy to integrate. Choose \(u\) and \(dv\), then calculate \(du\) and \(v\).</p>
             <p class="method-formula">\[\int u\,dv=uv-\int v\,du\]</p>
             <p><strong>Archive example:</strong> Choose \(u=\ln(1+x)\) and \(dv=\frac{x}{1+x}\,dx\).</p>
             <p class="method-formula">\[\int_0^1\frac{x\ln(1+x)}{1+x}\,dx=-1-\frac{\ln^2 2}{2}+\ln 4\]</p>
-            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Integration_by_parts" target="_blank" rel="noopener noreferrer">Read about integration by parts on Wikipedia</a><a href="play.html?id=source-day-163-easy&amp;date=2026-02-24">Open archive example · 24 February 2026</a></div>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/3-1-integration-by-parts" target="_blank" rel="noopener noreferrer">Read about integration by parts on OpenStax</a><a href="play.html?id=source-day-163-easy&amp;date=2026-02-24">Open archive example · 24 February 2026</a></div>
           </article>
           <article class="method-card">
-            <p class="method-level">05 · INTERMEDIATE</p>
+            <p class="method-level">07 · INTERMEDIATE</p>
             <h3>Partial fractions</h3>
             <p>Factor the denominator of a rational function and split the fraction into simpler pieces. Integrate each piece separately; logarithms and inverse trigonometric functions often appear.</p>
             <p><strong>Archive example:</strong> Split the integrand as follows, then evaluate the improper upper bound as a limit.</p>
             <p class="method-formula">\[\frac{1}{x^2(x+1)}=\frac1{x^2}-\frac1x+\frac1{x+1},\qquad \int_1^\infty\frac{dx}{x^2(x+1)}=1-\ln2\]</p>
-            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Partial_fraction_decomposition" target="_blank" rel="noopener noreferrer">Read about partial fractions on Wikipedia</a><a href="play.html?id=source-day-423-easy&amp;date=2026-11-11">Open archive example · 11 November 2026</a></div>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/3-4-partial-fractions" target="_blank" rel="noopener noreferrer">Read about partial fractions on OpenStax</a><a href="play.html?id=source-day-423-easy&amp;date=2026-11-11">Open archive example · 11 November 2026</a></div>
           </article>
           <article class="method-card">
-            <p class="method-level">06 · ADVANCED</p>
+            <p class="method-level">08 · INTERMEDIATE</p>
+            <h3>Improper limits</h3>
+            <p>An infinite bound or a singular endpoint requires a limit. Evaluate each improper endpoint separately and check convergence; cancellation between divergent pieces is not enough.</p>
+            <p class="method-formula">\[\int_a^\infty f(x)\,dx=\lim_{b\to\infty}\int_a^b f(x)\,dx\]</p>
+            <p><strong>Archive example:</strong> An antiderivative is \(\arctan(\sinh x)\), whose limit at infinity is \(\pi/2\).</p>
+            <p class="method-formula">\[\int_0^\infty\frac{dx}{\cosh x}=\frac{\pi}{2}\]</p>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/3-7-improper-integrals" target="_blank" rel="noopener noreferrer">Read about improper integrals on OpenStax</a><a href="play.html?id=source-day-123-medium&amp;date=2026-01-15">Open archive example · 15 January 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">09 · INTERMEDIATE</p>
+            <h3>Exponential substitution</h3>
+            <p>When an integrand is rational in \(e^x\), let \(t=e^x\) and use \(dx=dt/t\). The transformed integral may then be handled with partial fractions.</p>
+            <p class="method-formula">\[t=e^x,\qquad dx=\frac{dt}{t}\]</p>
+            <p><strong>Archive example:</strong> Changing the bounds from \(x=0\) to \(x\to\infty\) gives \(t=1\) to \(t\to\infty\).</p>
+            <p class="method-formula">\[\int_0^\infty\frac{6\,dx}{e^{3x}+6e^{2x}+11e^x+6}=\ln\!\left(\frac{32}{27}\right)\]</p>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/1-6-integrals-involving-exponential-and-logarithmic-functions" target="_blank" rel="noopener noreferrer">Read about exponential integrals on OpenStax</a><a href="play.html?id=source-day-290-easy&amp;date=2026-07-01">Open archive example · 1 July 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">10 · INTERMEDIATE</p>
+            <h3>Hyperbolic substitution</h3>
+            <p>For expressions involving powers of hyperbolic functions, a change such as \(t=\sinh x\) can remove a factor of \(\cosh x\). Use \(\cosh^2x=1+\sinh^2x\) and check the new bounds.</p>
+            <p class="method-formula">\[t=\sinh x,\qquad dt=\cosh x\,dx,\qquad \cosh^2x=1+t^2\]</p>
+            <p><strong>Archive example:</strong> The substitution turns the following integral into a rational function on the real line.</p>
+            <p class="method-formula">\[\int_{-\infty}^{\infty}\frac{\cosh^3x+\sinh(2x)}{\sinh^4x+2\sinh^3x+2}\,dx=\pi\]</p>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-1/pages/6-9-calculus-of-the-hyperbolic-functions" target="_blank" rel="noopener noreferrer">Read about hyperbolic integrals on OpenStax</a><a href="play.html?id=source-day-446-hard&amp;date=2026-12-04">Open archive example · 4 December 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">11 · ADVANCED</p>
             <h3>Tangent half-angle substitution</h3>
             <p>For rational expressions in sine and cosine, put \(t=\tan(x/2)\). The trigonometric functions and differential become rational expressions in \(t\). Check the substitution is continuous on the interval and update the bounds.</p>
             <p class="method-formula">\[\sin x=\frac{2t}{1+t^2},\qquad \cos x=\frac{1-t^2}{1+t^2},\qquad dx=\frac{2\,dt}{1+t^2}\]</p>
             <p><strong>Archive example:</strong> The substitution turns the following trigonometric quotient into a rational integral.</p>
             <p class="method-formula">\[\int_0^{\pi/2}\frac{\sin x\cos x}{(\sin x+\cos x)^4}\,dx=\frac16\]</p>
-            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Weierstrass_substitution" target="_blank" rel="noopener noreferrer">Read about the tangent half-angle substitution on Wikipedia</a><a href="play.html?id=source-day-188-easy&amp;date=2026-03-21">Open archive example · 21 March 2026</a></div>
+            <div class="method-links"><a href="https://www.mathwords.com/t/tangent_half_angle_substitution.htm" target="_blank" rel="noopener noreferrer">Read about tangent half-angle substitution on Mathwords</a><a href="play.html?id=source-day-188-easy&amp;date=2026-03-21">Open archive example · 21 March 2026</a></div>
           </article>
           <article class="method-card">
-            <p class="method-level">07 · ADVANCED</p>
+            <p class="method-level">12 · ADVANCED</p>
+            <h3>Sine orthogonality</h3>
+            <p>Products of sine waves of different positive integer frequencies integrate to zero over a full period. For finite sums, expand the product and count the matching frequencies.</p>
+            <p class="method-formula">\[\int_0^{2\pi}\sin(mx)\sin(nx)\,dx=\begin{cases}\pi,&amp;m=n,\\0,&amp;m\ne n,\end{cases}\qquad m,n\in\mathbb{Z}_{>0}\]</p>
+            <p><strong>Archive example:</strong> The shared frequencies are \(3,4,\ldots,69\), giving 67 matching pairs.</p>
+            <p class="method-formula">\[\int_0^{2\pi}\left(\sum_{k=1}^{420}\sin(kx)\right)\left(\sum_{n=3}^{69}\sin(nx)\right)dx=67\pi\]</p>
+            <div class="method-links"><a href="https://tutorial.math.lamar.edu/Classes/DE/PeriodicOrthogonal.aspx" target="_blank" rel="noopener noreferrer">Read about orthogonal functions on Paul's Online Math Notes</a><a href="play.html?id=source-day-443-medium&amp;date=2026-12-01">Open archive example · 1 December 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">13 · ADVANCED</p>
+            <h3>Power series and logarithm moments</h3>
+            <p>Expand a suitable factor into a series, then integrate its terms when interchange of the sum and integral is justified. Logarithm moments often lead to convergent sums.</p>
+            <p class="method-formula">\[\frac1{1+x^3}=\sum_{n=0}^{\infty}(-1)^n x^{3n}\quad(0\le x&lt;1),\qquad \int_0^1x^a\ln^2x\,dx=\frac{2}{(a+1)^3}\quad(a&gt;-1)\]</p>
+            <p><strong>Archive example:</strong> The partial sums are bounded on \([0,1)\), allowing the logarithm moments to be summed.</p>
+            <p class="method-formula">\[\int_0^1\frac{\ln^2x}{1+x^3}\,dx=2\sum_{n=0}^{\infty}\frac{(-1)^n}{(3n+1)^3}\]</p>
+            <div class="method-links"><a href="https://openstax.org/books/calculus-volume-2/pages/6-2-properties-of-power-series" target="_blank" rel="noopener noreferrer">Read about integrating power series on OpenStax</a><a href="play.html?id=source-day-264-hard&amp;date=2026-06-05">Open archive example · 5 June 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">14 · ADVANCED</p>
+            <h3>Splitting at floor-function changes</h3>
+            <p>Split the domain into intervals where the floor function is constant. Evaluate each piece and sum the resulting series, checking convergence at any accumulation point.</p>
+            <p class="method-formula">\[\left\lfloor\frac1x\right\rfloor=n\quad\text{for}\quad\frac1{n+1}&lt;x\le\frac1n,\qquad n=1,2,\ldots\]</p>
+            <p><strong>Archive example:</strong> Each interval has length \(1/[n(n+1)]\); sum these weighted lengths.</p>
+            <p class="method-formula">\[\int_0^1\left(\frac17\right)^{\lfloor1/x\rfloor}dx=\sum_{n=1}^{\infty}\frac{7^{-n}}{n(n+1)}=1+6\ln\!\left(\frac67\right)\]</p>
+            <div class="method-links"><a href="https://practicecalculus.com/functions/floor-and-ceiling-functions" target="_blank" rel="noopener noreferrer">Read about floor-function integrals on Practice Calculus</a><a href="play.html?id=source-day-443-hard&amp;date=2026-12-01">Open archive example · 1 December 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">15 · ADVANCED</p>
+            <h3>Beta integral</h3>
+            <p>After a substitution, an improper integral may match a beta integral. Its parameters must lie in the convergence range before applying the formula.</p>
+            <p class="method-formula">\[\int_0^\infty\frac{t^{p-1}}{1+t}\,dt=\frac{\pi}{\sin(\pi p)}\qquad(0&lt;p&lt;1)\]</p>
+            <p><strong>Archive example:</strong> With \(t=e^{2x}\), the integral becomes \(\frac12\int_0^\infty t^{-1/10}/(1+t)\,dt\), so \(p=9/10\).</p>
+            <p class="method-formula">\[\int_{-\infty}^{\infty}e^{4x/5-\ln2}\operatorname{sech}x\,dx=\frac{\pi}{2\sin(\pi/10)}\]</p>
+            <div class="method-links"><a href="https://www.statlect.com/mathematical-tools/beta-function" target="_blank" rel="noopener noreferrer">Read about beta integrals on StatLect</a><a href="play.html?id=source-day-159-hard&amp;date=2026-02-20">Open archive example · 20 February 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">16 · ADVANCED</p>
+            <h3>Fourier transforms</h3>
+            <p>A known Fourier transform can evaluate an integral containing an oscillating factor. Check that the transform convention and convergence assumptions match the integral being used.</p>
+            <p class="method-formula">\[\int_{-\infty}^{\infty}\frac{\cos(kx)}{1+x^2}\,dx=\pi e^{-|k|}\qquad(k\in\mathbb{R})\]</p>
+            <p><strong>Archive example:</strong> Set \(k=1\) in the transform of the reciprocal quadratic.</p>
+            <p class="method-formula">\[\int_{-\infty}^{\infty}\frac{\cos x}{x^2+1}\,dx=\frac{\pi}{e}\]</p>
+            <div class="method-links"><a href="https://www.math.utoronto.ca/ivrii/PDE-textbook/Chapter5/S5.1.html" target="_blank" rel="noopener noreferrer">Read about Fourier transforms at the University of Toronto</a><a href="play.html?id=source-day-136-hard&amp;date=2026-01-28">Open archive example · 28 January 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">17 · ADVANCED</p>
             <h3>Gaussian integrals and Laplace representations</h3>
             <p>A positive reciprocal quadratic can be written as an integral of an exponential. Exchange the order of integration, evaluate the Gaussian, and express the remaining tail with the complementary error function \(\operatorname{erfc}\).</p>
             <p class="method-formula">\[\frac1{x^2+1}=\int_0^\infty e^{-t(x^2+1)}\,dt\]</p>
             <p><strong>Archive example:</strong> This Gaussian-over-quadratic integral converges on both sides of the real line.</p>
             <p class="method-formula">\[\int_{-\infty}^{\infty}\frac{e^{-x^2}}{1+x^2}\,dx=e\pi\operatorname{erfc}(1)\]</p>
-            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Laplace_transform" target="_blank" rel="noopener noreferrer">Read about Laplace transforms on Wikipedia</a><a href="play.html?id=source-day-100-hard&amp;date=2025-12-23">Open archive example · 23 December 2025</a></div>
+            <div class="method-links"><a href="https://tutorial.math.lamar.edu/Classes/DE/LaplaceDefinition.aspx" target="_blank" rel="noopener noreferrer">Read about Laplace transforms on Paul's Online Math Notes</a><a href="play.html?id=source-day-100-hard&amp;date=2025-12-23">Open archive example · 23 December 2025</a></div>
           </article>
         </div>
       </section>
@@ -179,8 +280,17 @@
       <section class="decode-panel" id="decode-panel" aria-labelledby="decode-title" hidden>
         <p class="eyebrow">EXPLORE THE ARCHIVE</p>
         <h2 id="decode-title">Decode</h2>
-        <p>Explore built-in questions by difficulty, detected features and methods. Features and suggestions are based on notation, not a full mathematical analysis. Suggestions are not verified solutions. Select a date and difficulty to open a matching question.</p>
+        <p id="decode-lock-message" role="status" hidden>Decode is currently locked.</p>
+        <div id="decode-content">
+        <p>Explore built-in questions by difficulty, detected features and methods. Select a date and difficulty to open a question and see its decoded Solver input where supported. Decoded means the input can be extracted, not necessarily solved. Method suggestions are unverified.</p>
         <div class="decode-filters">
+          <label>Decode status
+            <select id="decode-status">
+              <option value="all">All questions</option>
+              <option value="decoded">Decoded</option>
+              <option value="undecoded">Not decoded</option>
+            </select>
+          </label>
           <label>Difficulty
             <select id="decode-difficulty">
               <option value="all">All difficulties</option>
@@ -220,6 +330,7 @@
           </label>
         </div>
         <p id="decode-method-count" aria-live="polite" hidden></p>
+        </div>
       </section>
 
       <section class="archive-panel" aria-label="Problem calendar">

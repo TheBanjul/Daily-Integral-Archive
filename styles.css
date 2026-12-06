@@ -995,6 +995,7 @@ p {
 }
 
 .decode-panel > p:not(.eyebrow),
+#decode-content > p,
 .solver-panel > p:not(.eyebrow) {
   max-width: 75ch;
   color: var(--muted);

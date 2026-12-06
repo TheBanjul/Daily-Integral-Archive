@@ -100,6 +100,10 @@
     if (!["all", "recorded", "suggested"].includes(filters.evidence)) {
       throw new TypeError("Invalid method evidence filter.");
     }
+    const decoded = filters.decoded ?? "all";
+    if (!["all", "decoded", "undecoded"].includes(decoded)) {
+      throw new TypeError("Invalid decode status filter.");
+    }
     return records.filter(({ puzzle, details }) => {
       const evidence = filters.evidence;
       const methods = evidence === "recorded" ? details.verified
@@ -108,7 +112,8 @@
         ? evidence === "all" && !details.verified.length && !details.suggested.length
         : filters.method === "all" ? evidence === "all" || methods.length > 0
           : methods.includes(filters.method);
-      return (filters.difficulty === "all" || puzzle.difficulty === filters.difficulty) &&
+      return (decoded === "all" || details.decoded === (decoded === "decoded")) &&
+        (filters.difficulty === "all" || puzzle.difficulty === filters.difficulty) &&
         (filters.type === "all" || (filters.type === "other" ? !details.types.length : details.types.includes(filters.type))) &&
         matchesMethod && (filters.solution === "all" || details.solution === filters.solution);
     });

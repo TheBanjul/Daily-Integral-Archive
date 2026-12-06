@@ -16,6 +16,7 @@ const categoryNav = document.querySelector("#category-nav");
 const methodsGuide = document.querySelector("#methods-guide");
 const solverPanel = document.querySelector("#solver-panel");
 const decodePanel = document.querySelector("#decode-panel");
+const decodeStatus = document.querySelector("#decode-status");
 const decodeDifficulty = document.querySelector("#decode-difficulty");
 const decodeType = document.querySelector("#decode-type");
 const decodeMethod = document.querySelector("#decode-method");
@@ -25,7 +26,10 @@ const decodeSort = document.querySelector("#decode-sort");
 const decodeMethodCount = document.querySelector("#decode-method-count");
 const decodedPuzzles = BUILTIN_PUZZLES.map(puzzle => ({
   puzzle,
-  details: window.DecodeArchive.describe(puzzle, window.GENERATED_SOLUTIONS)
+  details: {
+    ...window.DecodeArchive.describe(puzzle, window.GENERATED_SOLUTIONS),
+    decoded: puzzle.category === "Integrals" && Boolean(archiveSolverInput(puzzle.prompt))
+  }
 }));
 const decodedById = new Map(decodedPuzzles.map(record => [record.puzzle.id, record.details]));
 const archiveSections = document.querySelectorAll(".archive-summary, .archive-panel, .day-section, .privacy-note");
@@ -266,6 +270,7 @@ function categoryLabel(category) {
 
 function getDecodeFilters() {
   return {
+    decoded: decodeStatus.value,
     difficulty: decodeDifficulty.value,
     type: decodeType.value,
     method: decodeMethod.value,
@@ -472,13 +477,20 @@ function renderDay() {
 }
 
 function render() {
+  const decodeLocked = isDecodeView && !canOpenDecode();
   methodsGuide.hidden = !isMethodsView;
   solverPanel.hidden = !isSolverView;
-  for (const section of archiveSections) section.hidden = isMethodsView || isSolverView;
+  for (const section of archiveSections) section.hidden = isMethodsView || isSolverView || decodeLocked;
   decodePanel.hidden = !isDecodeView;
+  document.querySelector("#decode-lock-message").hidden = !decodeLocked;
+  document.querySelector("#decode-content").hidden = decodeLocked;
   document.querySelector(".privacy-note").hidden = isMethodsView || isDecodeView || isSolverView;
   document.querySelector("#add-day-button").hidden = isDecodeView;
   renderCategories();
+  if (decodeLocked) {
+    if (dateDialog.open) dateDialog.close();
+    return;
+  }
   renderCalendar();
   renderDay();
   const count = getVisiblePuzzles().length;
@@ -493,8 +505,13 @@ function render() {
       ...getDecodeFilters(), method: "all", evidence: "all"
     }).length;
     const evidence = decodeEvidence.options[decodeEvidence.selectedIndex].textContent.toLowerCase();
-    decodeMethodCount.textContent = `${count} of ${total} built-in entries match ${method.label} (${evidence}). Total reflects difficulty, feature and solution filters and includes repeated Daily questions.`;
+    decodeMethodCount.textContent = `${count} of ${total} built-in entries match ${method.label} (${evidence}). Total reflects decode status, difficulty, feature and solution filters and includes repeated Daily questions.`;
   }
+}
+
+function canOpenDecode() {
+  return window.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches &&
+    Math.abs(window.devicePixelRatio - 0.75) < 0.005;
 }
 
 function openAddDialog(date = selectedDate, difficulty) {
@@ -587,7 +604,7 @@ function openPuzzle(id) {
     return;
   }
   window.location.href =
-    `play.html?id=${encodeURIComponent(id)}&date=${encodeURIComponent(puzzle.date)}`;
+    `play.html?id=${encodeURIComponent(id)}&date=${encodeURIComponent(puzzle.date)}${isDecodeView ? "&decode=1" : ""}`;
 }
 
 function showPuzzleDetails(id) {
@@ -694,7 +711,7 @@ document.querySelector("#today-button").addEventListener("click", () => {
 
 for (const type of window.DecodeArchive.TYPES) decodeType.add(new Option(type.label, type.id));
 for (const method of window.DecodeArchive.METHODS) decodeMethod.add(new Option(method.label, method.id));
-for (const control of [decodeDifficulty, decodeType, decodeMethod, decodeEvidence, decodeSolution, decodeSort]) {
+for (const control of [decodeStatus, decodeDifficulty, decodeType, decodeMethod, decodeEvidence, decodeSolution, decodeSort]) {
   control.addEventListener("change", render);
 }
 
@@ -705,6 +722,9 @@ const solverPreviewContainer = document.querySelector("#solver-preview-container
 const solverPreview = document.querySelector("#solver-preview");
 const solverPreviewMessage = document.querySelector("#solver-preview-message");
 const solverMethods = document.querySelector("#solver-methods");
+const solverArchiveMessage = document.querySelector("#solver-archive-message");
+const solverArchiveButton = document.querySelector("#solver-archive-button");
+const solverArchiveIndex = buildSolverArchiveIndex(BUILTIN_PUZZLES, window.GENERATED_SOLUTIONS);
 let solverPreviewTimer;
 
 function readSolverPrompt() {
@@ -734,6 +754,8 @@ function updateSolverPreview() {
   solverPreviewContainer.hidden = !prompt;
   solverPreviewMessage.textContent = error && document.querySelector("#solver-integrand").value.trim() ? error : "";
   solverMethods.textContent = "";
+  solverArchiveMessage.textContent = "";
+  solverArchiveButton.hidden = true;
   if (prompt) {
     renderMath(solverPreview, `\\[${prompt}\\]`);
     const options = [...document.querySelector("#solver-method").options];
@@ -741,6 +763,10 @@ function updateSolverPreview() {
     solverMethods.textContent = supported.length
       ? `This solver can currently solve it using: ${supported.join(", ")}. Other methods may also work mathematically.`
       : "This solver doesn't recognize a supported method for this input. Other methods may still work mathematically.";
+    if (solverArchiveIndex.has(archiveIntegralKey(prompt))) {
+      solverArchiveMessage.textContent = "An exact archive match is available. Its saved solution may use a different method.";
+      solverArchiveButton.hidden = false;
+    }
   }
 }
 
@@ -749,6 +775,8 @@ solverForm.addEventListener("input", () => {
   solverMessage.textContent = "";
   solverPreviewContainer.hidden = true;
   solverMethods.textContent = "";
+  solverArchiveMessage.textContent = "";
+  solverArchiveButton.hidden = true;
   window.clearTimeout(solverPreviewTimer);
   solverPreviewTimer = window.setTimeout(updateSolverPreview, 200);
 });
@@ -767,6 +795,16 @@ solverForm.addEventListener("submit", event => {
   if (!solution) {
     solverMessage.textContent = "I can't solve this integral with that method yet. Check the input or try another method.";
     return;
+  }
+  renderSolverSolution(solution);
+});
+
+function renderSolverSolution(solution, puzzle = null) {
+  const source = document.querySelector("#solver-source");
+  source.hidden = !puzzle;
+  if (puzzle) {
+    const link = document.querySelector("#solver-source-link");
+    link.href = `play.html?id=${encodeURIComponent(puzzle.id)}&date=${encodeURIComponent(puzzle.date)}`;
   }
   renderMath(document.querySelector("#solver-answer"), solution.answer);
   const steps = document.querySelector("#solver-steps");
@@ -789,6 +827,23 @@ solverForm.addEventListener("submit", event => {
     renderMath(math, `\\[${step.math}\\]`);
   });
   solverResult.hidden = false;
+}
+
+solverArchiveButton.addEventListener("click", () => {
+  solverResult.hidden = true;
+  solverMessage.textContent = "";
+  const { prompt, error } = readSolverPrompt();
+  if (error) {
+    solverMessage.textContent = error;
+    return;
+  }
+  const match = solverArchiveIndex.get(archiveIntegralKey(prompt));
+  if (!match) {
+    solverMessage.textContent = "No exact archive solution matches this integral and its bounds.";
+    updateSolverPreview();
+    return;
+  }
+  renderSolverSolution(match.solution, match.puzzle);
 });
 
 document.querySelector("#add-puzzle-button").addEventListener("click", () => openAddDialog());
@@ -875,4 +930,34 @@ document.querySelector("#delete-problem-button").addEventListener("click", () =>
   }
 });
 
+const initialParams = new URLSearchParams(window.location.search);
+if (initialParams.get("view") === "decode") isDecodeView = true;
+const solverQuestionId = initialParams.get("solverQuestion");
+if (solverQuestionId) {
+  const puzzle = BUILTIN_PUZZLES.find(item => item.id === solverQuestionId);
+  const decoded = puzzle && puzzle.category === "Integrals" ? archiveSolverInput(puzzle.prompt) : null;
+  if (decoded) {
+    isSolverView = true;
+    isDecodeView = false;
+    document.querySelector("#solver-integrand").value = decoded.integrand;
+    document.querySelector("#solver-lower").value = decoded.lower;
+    document.querySelector("#solver-upper").value = decoded.upper;
+    const { prompt } = readSolverPrompt();
+    const method = [...document.querySelector("#solver-method").options]
+      .find(option => solveUsingMethod(prompt, option.value));
+    if (method) document.querySelector("#solver-method").value = method.value;
+    updateSolverPreview();
+  } else {
+    showStatus("This question cannot be safely converted into a Solver input.", true);
+  }
+}
+let decodeAvailable = canOpenDecode();
+function updateDecodeAvailability() {
+  const available = canOpenDecode();
+  if (available === decodeAvailable) return;
+  decodeAvailable = available;
+  if (isDecodeView) render();
+}
+window.addEventListener("resize", updateDecodeAvailability);
+window.matchMedia("(any-hover: hover) and (any-pointer: fine)").addEventListener("change", updateDecodeAvailability);
 render();
