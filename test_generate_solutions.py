@@ -4,7 +4,7 @@ import unittest
 
 import mpmath
 
-from generate_solutions import ROOT, SCRIPT_PREFIX, prepare_integral, solve_integral
+from generate_solutions import ROOT, SCRIPT_PREFIX, prepare_integral, run_batch, solve_integral
 
 
 class SymbolicSolutionsTest(unittest.TestCase):
@@ -157,12 +157,110 @@ class SymbolicSolutionsTest(unittest.TestCase):
         result = self.solve(r"\int_{\pi/2}^{0}\frac{1}{x-\pi/4}\,dx")
         self.assertEqual(result["status"], "interior domain not verified")
 
+    def test_fourier_methods_solve_unanswered_archive_integrals(self):
+        data = (ROOT / "builtin-puzzles.js").read_text(encoding="utf-8").strip()
+        prompts = {p["id"]: p["prompt"] for p in json.loads(data[len(SCRIPT_PREFIX):-1])}
+        with mpmath.workdps(30):
+            zeros = lambda n: ((n-mpmath.mpf("0.5"))*mpmath.pi +
+                               mpmath.sqrt(((n-mpmath.mpf("0.5"))*mpmath.pi)**2+4))/2
+            expected = {
+                "source-day-101-hard": mpmath.quad(
+                    lambda x: 2*mpmath.sin(x/2)**2/(x*x*(x*x+1)), [0, 1])
+                    + mpmath.quad(lambda x: 1/(x*x*(x*x+1)), [1, mpmath.inf])
+                    - mpmath.quadosc(lambda x: mpmath.cos(x)/(x*x*(x*x+1)),
+                                     [1, mpmath.inf], omega=1),
+                "source-day-136-hard": 2*mpmath.quadosc(
+                    lambda x: mpmath.cos(x)/(x*x+1), [0, mpmath.inf], omega=1),
+                "source-day-160-hard": 2*mpmath.quadosc(
+                    lambda x: mpmath.cos(x-1/x)/(1+x*x), [1, mpmath.inf], zeros=zeros),
+            }
+            for puzzle_id, value in expected.items():
+                with self.subTest(puzzle_id=puzzle_id):
+                    result = solve_integral(prepare_integral(prompts[puzzle_id]), mode="identity")
+                    self.assertEqual(result["status"], "solved")
+                    self.assertAlmostEqual(result["value"], float(value), places=8)
+
+    def test_fourier_methods_check_parameters_and_variable_names(self):
+        cases = (
+            (r"\int_{0}^{\infty}\frac{3\cos(2x)}{x^2+4}\,dx", 3*math.pi*math.exp(-4)/4),
+            (r"\int_{-\infty}^{\infty}\frac{3(1-\cos(2x))}{x^2(x^2+4)}\,dx",
+             3*math.pi/4*(2-(1-math.exp(-4))/2)),
+            (r"\int_{0}^{\infty}\frac{2\cos(3(u-4/u))}{u^2+4}\,du",
+             math.pi*math.exp(-12)/2),
+        )
+        for prompt, expected in cases:
+            with self.subTest(prompt=prompt):
+                result = solve_integral(prepare_integral(prompt), mode="identity")
+                self.assertEqual(result["status"], "solved")
+                self.assertAlmostEqual(result["value"], expected, places=13)
+        renamed = solve_integral(prepare_integral(cases[-1][0]), mode="identity")
+        self.assertIn("t=u", renamed["steps"][0]["math"])
+        for prompt in (
+            r"\int_{0}^{\infty}\frac{\cos(x)}{x^2-1}\,dx",
+            r"\int_{0}^{1}\frac{\cos(x)}{x^2+1}\,dx",
+        ):
+            self.assertNotEqual(solve_integral(prepare_integral(prompt), mode="identity")["status"], "solved")
+
+    def test_identity_scan_includes_fourier_candidates(self):
+        puzzle = {"id": "fourier-test", "category": "Integrals",
+                  "prompt": r"\int_{-\infty}^{\infty}\frac{\cos x}{x^2+1}\,dx"}
+        self.assertEqual(run_batch([puzzle], 10, "identity")[0][1]["status"], "solved")
+
+    def test_hyperbolic_secant_transforms_match_quadrature(self):
+        cases = (
+            (r"\int_{-\infty}^{\infty}\frac{\operatorname{sech}(x)}{\sec(x)}\,dx",
+             lambda x: mpmath.cos(x)/mpmath.cosh(x)),
+            (r"\int_{-\infty}^{\infty} e^{(4x/5-\ln 2)}\text{sech}(x)\,dx",
+             lambda x: mpmath.exp(4*x/5)/(2*mpmath.cosh(x))),
+            (r"\int_{-\infty}^{\infty} 3e^{x}\operatorname{sech}(2x)\,dx",
+             lambda x: 3*mpmath.exp(x)/mpmath.cosh(2*x)),
+        )
+        with mpmath.workdps(30):
+            for prompt, integrand in cases:
+                with self.subTest(prompt=prompt):
+                    result = solve_integral(prepare_integral(prompt), mode="identity")
+                    self.assertEqual(result["status"], "solved")
+                    self.assertAlmostEqual(result["value"],
+                                           float(mpmath.quad(integrand, [-mpmath.inf, 0, mpmath.inf])),
+                                           places=12)
+        divergent = r"\int_{-\infty}^{\infty}e^{2x}\operatorname{sech}(2x)\,dx"
+        self.assertNotEqual(solve_integral(prepare_integral(divergent), mode="identity")["status"], "solved")
+
+    def test_greek_variables_and_named_functions_are_parsed_safely(self):
+        result = self.solve(r"\int_{0}^{1}\theta^2\,d\theta")
+        self.assertEqual(result["answer"], r"\[\frac{1}{3}\]")
+        result = self.solve(r"\int_{0}^{1}\operatorname{erf}(x)\,dx")
+        self.assertEqual(result["status"], "solved")
+        self.assertAlmostEqual(result["value"], float(mpmath.quad(mpmath.erf, [0, 1])), places=13)
+        self.assertIsNone(prepare_integral(r"\int_0^1\operatorname{unknown}(x)\,dx"))
+        self.assertNotEqual(self.solve(r"\int_0^1\frac{\operatorname{csch}(x)}{x}\,dx")["status"], "solved")
+
     def test_exact_solver_reads_log_bases_and_fraction_differentials(self):
         result = self.solve(r"I = \int_{0}^{1} \log_2(4)^2\,dx")
         self.assertEqual(result["answer"], r"\[4\]")
         self.assertIsNone(prepare_integral(r"\int_0^1\log_{01}(x)\,dx"))
         result = self.solve(r"\int_{0}^{\infty}\frac{\mathrm d x}{1+x^2}")
         self.assertAlmostEqual(result["value"], math.pi/2)
+
+    def test_gaussian_reciprocal_integral_and_invalid_pole(self):
+        result = self.solve(r"\int_{-\infty}^{\infty}\frac{3e^{-2x^2}}{x^2+4}\,dx")
+        self.assertAlmostEqual(result["value"], 3*math.pi*math.exp(8)*math.erfc(math.sqrt(8))/2, places=12)
+        self.assertEqual(result["steps"][0]["title"], "Represent the reciprocal as a Laplace integral")
+        renamed = self.solve(r"\int_{-\infty}^{\infty}\frac{e^{-t^2}}{t^2+1}\,dt")
+        self.assertIn(r"\,ds", renamed["steps"][0]["math"])
+        self.assertNotEqual(self.solve(r"\int_{-\infty}^{\infty}\frac{e^{-x^2}}{x^2-1}\,dx")["status"], "solved")
+
+    def test_tangent_half_angle_with_changed_bounds_and_poles(self):
+        result = self.solve(r"\int_0^{\pi/2}\frac{1}{2+\sin(x)}\,dx")
+        with mpmath.workdps(30):
+            expected = mpmath.quad(lambda x: 1/(2+mpmath.sin(x)), [0, mpmath.pi/2])
+        self.assertAlmostEqual(result["value"], float(expected), places=13)
+        self.assertEqual(result["steps"][0]["title"], "Use the tangent half-angle substitution")
+        reverse = self.solve(r"\int_{\pi/2}^0\frac{1}{2+\sin(x)}\,dx")
+        self.assertAlmostEqual(reverse["value"], -float(expected), places=13)
+        renamed = self.solve(r"\int_0^{\pi/2}\frac{1}{2+\sin(t)}\,dt")
+        self.assertIn(r"u=\tan", renamed["steps"][0]["math"])
+        self.assertNotEqual(self.solve(r"\int_0^{\pi}\frac{1}{\cos(x)}\,dx")["status"], "solved")
 
 
 if __name__ == "__main__":

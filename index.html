@@ -16,8 +16,11 @@
     </script>
     <script src="builtin-puzzles.js" defer></script>
     <script src="beginner-puzzles.js" defer></script>
+    <script src="generated-solutions.js" defer></script>
     <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
     <script src="math-renderer.js" defer></script>
+    <script src="decode.js" defer></script>
+    <script src="solver-core.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -53,6 +56,171 @@
       </div>
 
       <nav class="category-nav" aria-label="Filter by subject" id="category-nav"></nav>
+      <section class="solver-panel" id="solver-panel" aria-labelledby="solver-title" hidden>
+        <p class="eyebrow">WORK THROUGH AN INTEGRAL</p>
+        <h2 id="solver-title">Integral Solver</h2>
+        <p>Enter an integrand in terms of x and choose a method. The solver currently supports a limited set of exact rules and cannot solve every integral.</p>
+        <form id="solver-form" class="solver-form">
+          <label for="solver-integrand">Integrand</label>
+          <input id="solver-integrand" type="text" required maxlength="300" placeholder="e.g. 3x^2-2x+1">
+          <p>Use LaTeX for functions, such as <code>\sin(2x)</code> or <code>\cos(\ln(x))</code>. Write coefficients without *, for example <code>3x</code>.</p>
+          <div class="solver-fields">
+            <label>Lower bound (optional)
+              <input id="solver-lower" type="text" inputmode="text" placeholder="e.g. 0">
+            </label>
+            <label>Upper bound (optional)
+              <input id="solver-upper" type="text" inputmode="text" placeholder="e.g. 1">
+            </label>
+            <label>Method
+              <select id="solver-method">
+                <option value="power">Power rule</option>
+                <option value="logarithm">Logarithm rule</option>
+                <option value="chain">Reverse chain rule</option>
+                <option value="substitution">Substitution</option>
+                <option value="parts">Integration by parts</option>
+                <option value="fractions">Partial fractions</option>
+                <option value="trig">Trigonometric identities</option>
+                <option value="trigsub">Trigonometric substitution</option>
+                <option value="improper">Improper limits</option>
+                <option value="symmetry">Symmetry</option>
+              </select>
+            </label>
+          </div>
+          <p>Leave both bounds empty for an indefinite integral, or enter two integers. For infinity, use <code>inf</code> or <code>-inf</code>.</p>
+          <p>Examples: <code>x(x^2+1)^2</code> (substitution), <code>xe^{2x}</code> (parts), <code>\frac{1}{(x+1)(x+2)}</code> (partial fractions).</p>
+          <div id="solver-preview-container" hidden>
+            <p class="solver-preview-label">Question preview</p>
+            <div class="math-prompt solution-equation" id="solver-preview" role="region" aria-label="Integral preview, scroll horizontally for long expressions" tabindex="0"></div>
+          </div>
+          <p id="solver-preview-message"></p>
+          <p id="solver-methods" aria-live="polite"></p>
+          <button class="button button-primary" type="submit">Solve</button>
+        </form>
+        <p id="solver-message" role="status" aria-live="polite"></p>
+        <section id="solver-result" class="worked-solution" aria-live="polite" hidden>
+          <p class="solution-label">ANSWER</p>
+          <div class="solution-equation" id="solver-answer"></div>
+          <h3 class="worked-solution-heading">Worked solution</h3>
+          <div class="solution-steps" id="solver-steps"></div>
+        </section>
+      </section>
+      <section class="methods-guide" id="methods-guide" aria-labelledby="methods-title" hidden>
+        <div class="methods-intro">
+          <p class="eyebrow">LEARN THE TECHNIQUES</p>
+          <h2 id="methods-title">Integration Methods</h2>
+          <p>Start with the fundamentals, then work towards more advanced techniques. Each example links to its full worked solution in the archive.</p>
+        </div>
+        <div class="methods-list">
+          <article class="method-card">
+            <p class="method-level">01 · FOUNDATIONS</p>
+            <h3>Power rule and definite integrals</h3>
+            <p>Integrate a power by adding one to its exponent and dividing by the new exponent. For a definite integral, subtract the antiderivative at the lower bound from its value at the upper bound. The power rule excludes exponent −1, which uses a logarithm instead.</p>
+            <p class="method-formula">\[\int x^n\,dx=\frac{x^{n+1}}{n+1}+C\quad(n\ne-1),\qquad \int_a^b f(x)\,dx=F(b)-F(a)\]</p>
+            <p><strong>Archive example:</strong> The exponential and logarithm cancel, leaving \(x^3+1\).</p>
+            <p class="method-formula">\[\int_0^2 10^{\log_{10}(x^3+1)}\,dx=\left[\frac{x^4}{4}+x\right]_0^2=6\]</p>
+            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Fundamental_theorem_of_calculus" target="_blank" rel="noopener noreferrer">Read about the fundamental theorem of calculus on Wikipedia</a><a href="play.html?id=source-day-108-easy&amp;date=2025-12-31">Open archive example · 31 December 2025</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">02 · FOUNDATIONS</p>
+            <h3>Substitution</h3>
+            <p>Look for an inner expression and its derivative as another factor. Replace the inner expression by \(u\), rewrite the differential, and change the bounds. This is the chain rule in reverse.</p>
+            <p class="method-formula">\[\int_a^b f(g(x))g'(x)\,dx=\int_{g(a)}^{g(b)} f(u)\,du\]</p>
+            <p><strong>Archive example:</strong> Set \(u=x^4+x^2+1\), so \(du=2x(2x^2+1)\,dx\).</p>
+            <p class="method-formula">\[\int_0^1\frac{x(2x^2+1)}{\sqrt{x^4+x^2+1}}\,dx=\sqrt{3}-1\]</p>
+            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Integration_by_substitution" target="_blank" rel="noopener noreferrer">Read about substitution on Wikipedia</a><a href="play.html?id=source-day-324-easy&amp;date=2026-08-04">Open archive example · 4 August 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">03 · FOUNDATIONS</p>
+            <h3>Symmetry and reflection</h3>
+            <p>Pair points equally far from the midpoint of the interval. If the two values cancel or add to a constant, the integral can simplify without finding an antiderivative. Check the integral exists before using the symmetry.</p>
+            <p class="method-formula">\[\int_a^b f(x)\,dx=\frac12\int_a^b\bigl(f(x)+f(a+b-x)\bigr)\,dx\]</p>
+            <p><strong>Archive example:</strong> Reflecting \(x\) to \(1-x\) changes the sign of the integrand, so the two halves cancel.</p>
+            <p class="method-formula">\[\int_0^1\sin\bigl(\cos(\pi x)\bigr)\,dx=0\]</p>
+            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Even_and_odd_functions" target="_blank" rel="noopener noreferrer">Read about even and odd functions on Wikipedia</a><a href="play.html?id=source-day-171-easy&amp;date=2026-03-04">Open archive example · 4 March 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">04 · INTERMEDIATE</p>
+            <h3>Integration by parts</h3>
+            <p>Use this reverse product rule when differentiating one factor simplifies it and another factor is easy to integrate. Choose \(u\) and \(dv\), then calculate \(du\) and \(v\).</p>
+            <p class="method-formula">\[\int u\,dv=uv-\int v\,du\]</p>
+            <p><strong>Archive example:</strong> Choose \(u=\ln(1+x)\) and \(dv=\frac{x}{1+x}\,dx\).</p>
+            <p class="method-formula">\[\int_0^1\frac{x\ln(1+x)}{1+x}\,dx=-1-\frac{\ln^2 2}{2}+\ln 4\]</p>
+            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Integration_by_parts" target="_blank" rel="noopener noreferrer">Read about integration by parts on Wikipedia</a><a href="play.html?id=source-day-163-easy&amp;date=2026-02-24">Open archive example · 24 February 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">05 · INTERMEDIATE</p>
+            <h3>Partial fractions</h3>
+            <p>Factor the denominator of a rational function and split the fraction into simpler pieces. Integrate each piece separately; logarithms and inverse trigonometric functions often appear.</p>
+            <p><strong>Archive example:</strong> Split the integrand as follows, then evaluate the improper upper bound as a limit.</p>
+            <p class="method-formula">\[\frac{1}{x^2(x+1)}=\frac1{x^2}-\frac1x+\frac1{x+1},\qquad \int_1^\infty\frac{dx}{x^2(x+1)}=1-\ln2\]</p>
+            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Partial_fraction_decomposition" target="_blank" rel="noopener noreferrer">Read about partial fractions on Wikipedia</a><a href="play.html?id=source-day-423-easy&amp;date=2026-11-11">Open archive example · 11 November 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">06 · ADVANCED</p>
+            <h3>Tangent half-angle substitution</h3>
+            <p>For rational expressions in sine and cosine, put \(t=\tan(x/2)\). The trigonometric functions and differential become rational expressions in \(t\). Check the substitution is continuous on the interval and update the bounds.</p>
+            <p class="method-formula">\[\sin x=\frac{2t}{1+t^2},\qquad \cos x=\frac{1-t^2}{1+t^2},\qquad dx=\frac{2\,dt}{1+t^2}\]</p>
+            <p><strong>Archive example:</strong> The substitution turns the following trigonometric quotient into a rational integral.</p>
+            <p class="method-formula">\[\int_0^{\pi/2}\frac{\sin x\cos x}{(\sin x+\cos x)^4}\,dx=\frac16\]</p>
+            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Weierstrass_substitution" target="_blank" rel="noopener noreferrer">Read about the tangent half-angle substitution on Wikipedia</a><a href="play.html?id=source-day-188-easy&amp;date=2026-03-21">Open archive example · 21 March 2026</a></div>
+          </article>
+          <article class="method-card">
+            <p class="method-level">07 · ADVANCED</p>
+            <h3>Gaussian integrals and Laplace representations</h3>
+            <p>A positive reciprocal quadratic can be written as an integral of an exponential. Exchange the order of integration, evaluate the Gaussian, and express the remaining tail with the complementary error function \(\operatorname{erfc}\).</p>
+            <p class="method-formula">\[\frac1{x^2+1}=\int_0^\infty e^{-t(x^2+1)}\,dt\]</p>
+            <p><strong>Archive example:</strong> This Gaussian-over-quadratic integral converges on both sides of the real line.</p>
+            <p class="method-formula">\[\int_{-\infty}^{\infty}\frac{e^{-x^2}}{1+x^2}\,dx=e\pi\operatorname{erfc}(1)\]</p>
+            <div class="method-links"><a href="https://en.wikipedia.org/wiki/Laplace_transform" target="_blank" rel="noopener noreferrer">Read about Laplace transforms on Wikipedia</a><a href="play.html?id=source-day-100-hard&amp;date=2025-12-23">Open archive example · 23 December 2025</a></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="decode-panel" id="decode-panel" aria-labelledby="decode-title" hidden>
+        <p class="eyebrow">EXPLORE THE ARCHIVE</p>
+        <h2 id="decode-title">Decode</h2>
+        <p>Explore built-in questions by difficulty, detected features and methods. Features and suggestions are based on notation, not a full mathematical analysis. Suggestions are not verified solutions. Select a date and difficulty to open a matching question.</p>
+        <div class="decode-filters">
+          <label>Difficulty
+            <select id="decode-difficulty">
+              <option value="all">All difficulties</option>
+              <option value="Beginner">Daily</option>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </label>
+          <label>Question feature
+            <select id="decode-type"><option value="all">All features</option><option value="other">Other or not detected</option></select>
+          </label>
+          <label>Method
+            <select id="decode-method"><option value="all">All methods</option><option value="unknown">No method identified</option></select>
+          </label>
+          <label>Method evidence
+            <select id="decode-evidence">
+              <option value="all">Recorded or suggested</option>
+              <option value="recorded">Recorded steps only</option>
+              <option value="suggested">Suggestions only</option>
+            </select>
+          </label>
+          <label>Solution status
+            <select id="decode-solution">
+              <option value="all">All statuses</option>
+              <option value="exact">Exact worked solution</option>
+              <option value="numerical">Numerical estimate</option>
+              <option value="unknown">No generated solution</option>
+            </select>
+          </label>
+          <label>Sort questions
+            <select id="decode-sort">
+              <option value="difficulty">Difficulty</option>
+              <option value="title">Title</option>
+              <option value="method">Method</option>
+            </select>
+          </label>
+        </div>
+        <p id="decode-method-count" aria-live="polite" hidden></p>
+      </section>
 
       <section class="archive-panel" aria-label="Problem calendar">
         <div class="calendar-toolbar">

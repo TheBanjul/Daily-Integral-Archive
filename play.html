@@ -17,6 +17,7 @@
     <script src="builtin-puzzles.js" defer></script>
     <script src="beginner-puzzles.js" defer></script>
     <script src="generated-solutions.js" defer></script>
+    <script src="solver-core.js" defer></script>
     <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
     <script src="math-renderer.js" defer></script>
     <script src="play.js" defer></script>
@@ -53,7 +54,8 @@
       <article class="challenge" id="challenge" aria-labelledby="problem-title">
         <h2 class="screen-reader-only" id="problem-title"></h2>
         <div class="problem-display">
-          <div class="math-prompt" id="problem-prompt"></div>
+          <div class="math-prompt" id="problem-prompt" role="region" aria-label="Question, scroll horizontally for long expressions" tabindex="0"></div>
+          <p class="math-scroll-hint">Swipe sideways for long questions</p>
           <p class="problem-attribution" id="problem-attribution" hidden></p>
           <p class="practice-site-mark">MY MATH ARCHIVE</p>
         </div>

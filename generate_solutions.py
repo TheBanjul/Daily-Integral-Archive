@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent
 SCRIPT_PREFIX = "window.BUILTIN_PUZZLES = "
 COMMANDS = frozenset("""
     int frac dfrac tfrac sqrt pi infty ln exp sin cos tan cot sec csc
-    arcsin arccos arctan sinh cosh tanh coth cdot times
+    arcsin arccos arctan arcsec sinh cosh tanh coth sech csch erf erfc theta phi cdot times
 """.split())
 LOG_BASE = re.compile(
     r"\\log\s*_\s*(?:\{(?P<braced>\d+|e|\\sqrt\s*\{\d+\})\}|(?P<single>[2-9]))(?=\s*[(\{])"
@@ -79,6 +79,7 @@ def prepare_integral(prompt):
     if text.startswith(r"\[") and text.endswith(r"\]"):
         text = text[2:-2]
     text = re.sub(r"\\(?:displaystyle|limits|left|right|bigl|bigr|Bigl|Bigr)\b", "", text)
+    text = re.sub(r"\\(?:operatorname|text)\s*\{(sech|csch|erf|erfc|arcsec)\}", r"\\\1", text)
     contextual = LEMNISCATE_PROMPT.fullmatch(re.sub(r"\s+|\\,", "", text))
     if contextual:
         text = contextual[1]
@@ -98,9 +99,10 @@ def prepare_integral(prompt):
     # Prevent ANTLR from joining an unbraced upper digit with the integrand's coefficient.
     text = re.sub(r"(^\\int\s*_\s*(?:\{.*?\}|[^{}\s^]+)\s*\^\s*)(\d)(?=\s+\d)",
                   r"\1{\2}", text, count=1, flags=re.S)
-    if not re.fullmatch(r"\\int(?![A-Za-z]).*(?:d\s*[a-z]|\})\s*", text, flags=re.S):
+    differential_variable = r"(?:[a-z]|\\(?:theta|phi))"
+    if not re.fullmatch(rf"\\int(?![A-Za-z]).*(?:d\s*{differential_variable}|\}})\s*", text, flags=re.S):
         return None
-    if not re.search(r"d\s*[a-z]\s*$|\\frac\s*\{\s*d\s*[a-z]\s*\}", text):
+    if not re.search(rf"d\s*{differential_variable}\s*$|\\frac\s*\{{\s*d\s*{differential_variable}\s*\}}", text):
         return None
     if (len(text) > 700 or text.count(r"\int") != 1
             or set(re.findall(r"\\([A-Za-z]+)", text)) - COMMANDS
@@ -192,6 +194,122 @@ def structured_integral(s, text, latex):
                     rf"\Gamma\!\left({latex(b)}\right)={latex(answer)}",
         }]
         return verified_result(s, answer, steps, latex(answer))
+    return None
+
+
+def fourier_rational_integral(s, expression, x, lower, upper, latex):
+    if lower not in (0, -s.oo) or upper != s.oo:
+        return None
+
+    scale = s.Wild("scale", exclude=[x])
+    square = s.Wild("square", exclude=[x])
+    frequency = s.Wild("frequency", exclude=[x])
+    forms = [
+        ("reciprocal", scale*s.cos(frequency*(x-square/x))/(x**2+square)),
+        ("difference", scale*(1-s.cos(frequency*x))/(x**2*(x**2+square))),
+        ("cosine", scale*s.cos(frequency*x)/(x**2+square)),
+    ]
+    for kind, pattern in forms:
+        if kind == "reciprocal" and lower != 0:
+            continue
+        match = s.factor_terms(expression).match(pattern)
+        if not match or not all(key in match and match[key].is_Rational for key in (scale, square, frequency)):
+            continue
+        coefficient, a_squared, b = (match[key] for key in (scale, square, frequency))
+        if a_squared <= 0 or s.simplify(expression - pattern.xreplace(match)) != 0:
+            continue
+        a = s.sqrt(a_squared)
+        magnitude = abs(b)
+        half_transform = s.pi*s.exp(-a*magnitude)/(2*a)
+        transform_step = {
+            "title": "Use the Fourier transform of a quadratic denominator",
+            "description": "A contour in the upper half-plane for positive frequency, and evenness for negative frequency, gives this convergent cosine transform.",
+            "math": r"\int_0^\infty\frac{\cos(bu)}{u^2+a^2}\,du"
+                    r"=\frac{\pi}{2a}e^{-a|b|},\qquad a>0",
+        }
+        if kind == "cosine":
+            answer = coefficient*half_transform*(2 if lower == -s.oo else 1)
+            steps = [transform_step, {
+                "title": "Substitute the parameters",
+                "description": "The integrand is even, so the whole-line integral is twice the half-line integral when applicable.",
+                "math": rf"a={latex(a)},\quad b={latex(b)},\qquad I={latex(answer)}",
+            }]
+        elif kind == "difference":
+            answer = coefficient*s.pi/(2*a_squared)*(magnitude-(1-s.exp(-a*magnitude))/a)
+            if lower == -s.oo:
+                answer *= 2
+            steps = [{
+                "title": "Split the denominator",
+                "description": "The apparent singularity at zero is removable, and the original integrand converges at infinity.",
+                "math": r"\frac{1}{u^2(u^2+a^2)}=\frac1{a^2}"
+                        r"\left(\frac1{u^2}-\frac1{u^2+a^2}\right)",
+            }, transform_step, {
+                "title": "Combine the cosine differences",
+                "description": "Integration by parts and the Dirichlet integral give the first identity; the Fourier transform gives the second. Double the result for a whole-line integral.",
+                "math": r"\int_0^\infty\frac{1-\cos(bu)}{u^2}\,du=\frac{\pi|b|}{2},\qquad "
+                        rf"I={latex(answer)}",
+            }]
+        else:
+            answer = coefficient*s.pi*s.exp(-2*a*magnitude)/(2*a)
+            auxiliary = "t" if str(x) == "u" else "u"
+            steps = [{
+                "title": "Substitute the reciprocal difference",
+                "description": "The substitution increases from minus infinity to infinity as the original variable runs from zero to infinity.",
+                "math": rf"{auxiliary}={latex(x)}-\frac{{{latex(a_squared)}}}{{{latex(x)}}},\qquad "
+                        rf"\frac{{d{latex(x)}}}{{{latex(x)}^2+{latex(a_squared)}}}"
+                        rf"=\frac{{d{auxiliary}}}{{{auxiliary}^2+{latex(4*a_squared)}}}",
+            }, transform_step, {
+                "title": "Evaluate the transformed integral",
+                "description": "The transformed integrand is even, so use twice the half-line cosine transform with denominator parameter 2a.",
+                "math": rf"I={latex(answer)}",
+            }]
+        return answer, steps, latex(answer)
+    return None
+
+
+def hyperbolic_secant_transform(s, expression, x, lower, upper, latex):
+    if lower != -s.oo or upper != s.oo:
+        return None
+    scale = s.Wild("scale", exclude=[x])
+    frequency = s.Wild("frequency", exclude=[x])
+    for factor in expression.atoms(s.sech):
+        a = s.simplify(factor.args[0]/x)
+        if not (a.is_Rational and a > 0):
+            continue
+        remainder = s.expand_power_exp(s.trigsimp(expression/factor))
+        for kind, pattern in (("cosine", scale*s.cos(frequency*x)),
+                              ("exponential", scale*s.exp(frequency*x))):
+            match = remainder.match(pattern)
+            if not match or not all(key in match and match[key].is_Rational for key in (scale, frequency)):
+                continue
+            coefficient, b = match[scale], match[frequency]
+            if s.simplify(remainder-pattern.xreplace(match)) != 0:
+                continue
+            if kind == "cosine":
+                answer = coefficient*s.pi/(a*s.cosh(s.pi*b/(2*a)))
+                steps = [{
+                    "title": "Apply the hyperbolic secant Fourier transform",
+                    "description": "The exponential decay of the hyperbolic secant makes the integral absolutely convergent.",
+                    "math": r"\int_{-\infty}^{\infty}\frac{\cos(bu)}{\cosh(au)}\,du"
+                            r"=\frac{\pi}{a\cosh(\pi b/(2a))},\qquad a>0",
+                }]
+            else:
+                if abs(b) >= a:
+                    continue
+                answer = coefficient*s.pi/(a*s.cos(s.pi*b/(2*a)))
+                steps = [{
+                    "title": "Substitute the exponential",
+                    "description": "The condition on the exponential rate guarantees convergence at both ends.",
+                    "math": r"t=e^{au},\qquad \frac{e^{bu}}{\cosh(au)}\,du"
+                            r"=\frac{2}{a}\frac{t^{b/a}}{1+t^2}\,dt,\qquad |b|<a",
+                }, {
+                    "title": "Evaluate the beta integral",
+                    "description": "Use the beta integral and the gamma reflection formula.",
+                    "math": r"\int_0^\infty\frac{t^{b/a}}{1+t^2}\,dt"
+                            r"=\frac{\pi}{2\cos(\pi b/(2a))}",
+                }]
+            steps.append({"title": "Substitute the parameters", "description": "Apply the coefficient and simplify.", "math": f"I={latex(answer)}"})
+            return answer, steps, latex(answer)
     return None
 
 
@@ -337,6 +455,104 @@ def gaussian_moments(s, expression, x, lower, upper, latex):
         }]
         return answer, steps, latex(answer)
     return None
+
+
+def gaussian_reciprocal(s, expression, x, lower, upper, latex):
+    if lower != -s.oo or upper != s.oo:
+        return None
+    for exponential in expression.atoms(s.exp):
+        scale = -exponential.args[0]/x**2
+        if not (scale.is_Rational and scale > 0):
+            continue
+        ratio = expression/exponential
+        if not ratio.is_rational_function(x):
+            continue
+        numerator, denominator = map(s.expand, s.fraction(s.cancel(ratio)))
+        if numerator.has(x) or not numerator.is_Rational:
+            continue
+        poly = s.Poly(denominator, x)
+        if poly.degree() != 2 or poly.nth(1) != 0:
+            continue
+        a, b = poly.nth(2), poly.nth(0)
+        if not (a.is_Rational and b.is_Rational and a > 0 and b > 0):
+            continue
+        radius = s.sqrt(b/a)
+        coefficient = numerator/a
+        z = radius*s.sqrt(scale)
+        answer = coefficient*s.pi*s.exp(z**2)*s.erfc(z)/radius
+        parameter = "s" if x.name == "t" else "t"
+        substitution = "v" if x.name == "u" else "u"
+        steps = [{
+            "title": "Represent the reciprocal as a Laplace integral",
+            "description": "The positive quadratic has no poles, and the nonnegative Gaussian integrals converge, so their order may be exchanged.",
+            "math": rf"\frac1{{{latex(x**2+radius**2)}}}="
+                    rf"\int_0^\infty e^{{-{parameter}({latex(x**2+radius**2)})}}\,d{parameter}",
+        }, {
+            "title": "Integrate the Gaussian first",
+            "description": "Evaluate the integral over the whole real line, then set the square of a new variable equal to the shifted Laplace parameter.",
+            "math": rf"\int_{{-\infty}}^\infty e^{{-({latex(scale)}+{parameter}){latex(x**2)}}}\,d{latex(x)}"
+                    rf"=\sqrt{{\frac{{\pi}}{{{latex(scale)}+{parameter}}}}},\qquad "
+                    rf"{substitution}={latex(radius)}\sqrt{{{latex(scale)}+{parameter}}}",
+        }, {
+            "title": "Use the complementary error function",
+            "description": "The remaining Gaussian tail is erfc at the new lower bound.",
+            "math": rf"I={latex(answer)}",
+        }]
+        return answer, steps, latex(answer)
+    return None
+
+
+def tangent_half_angle(s, expression, x, lower, upper, interval, latex):
+    if not (lower.is_finite and upper.is_finite
+            and (interval.start > -s.pi) is s.true and (interval.end < s.pi) is s.true):
+        return None
+    trig = expression.atoms(s.sin, s.cos, s.tan, s.cot, s.sec, s.csc)
+    if not trig or any(term.args != (x,) for term in trig):
+        return None
+    t = s.Symbol("u" if x.name == "t" else "t", real=True)
+    variable = latex(t)
+    sine, cosine = 2*t/(1+t**2), (1-t**2)/(1+t**2)
+    transformed = expression.xreplace({
+        s.sin(x): sine, s.cos(x): cosine, s.tan(x): sine/cosine,
+        s.cot(x): cosine/sine, s.sec(x): 1/cosine, s.csc(x): 1/sine,
+    })*2/(1+t**2)
+    if transformed.has(x) or not transformed.is_rational_function(t):
+        return None
+    transformed = s.cancel(transformed)
+    lo, hi = s.simplify(s.tan(lower/2)), s.simplify(s.tan(upper/2))
+    a, b = (lo, hi) if lower < upper else (hi, lo)
+    domain = s.Interval.open(a, b)
+    try:
+        if domain.is_subset(s.calculus.util.continuous_domain(transformed, t, domain)) is not True:
+            return None
+    except (NotImplementedError, ValueError):
+        return None
+    primitive = s.integrate(transformed, t)
+    if primitive.has(s.Integral, s.Piecewise, s.Float) or s.simplify(s.diff(primitive, t)-transformed) != 0:
+        return None
+    try:
+        if domain.is_subset(s.calculus.util.continuous_domain(primitive, t, domain)) is not True:
+            return None
+    except (NotImplementedError, ValueError):
+        return None
+    left = s.limit(primitive, t, a, dir="+")
+    right = s.limit(primitive, t, b, dir="-")
+    if left.is_finite is not True or right.is_finite is not True:
+        return None
+    answer = s.simplify((right-left) if lower < upper else (left-right))
+    steps = [{
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": rf"{variable}=\tan\frac{{{latex(x)}}}2,\quad \sin({latex(x)})=\frac{{2{variable}}}{{1+{variable}^2}},"
+                rf"\quad \cos({latex(x)})=\frac{{1-{variable}^2}}{{1+{variable}^2}},"
+                rf"\quad d{latex(x)}=\frac{{2\,d{variable}}}{{1+{variable}^2}}",
+    }, {
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": rf"I=\int_{{{latex(lo)}}}^{{{latex(hi)}}}{latex(transformed)}\,d{variable}"
+                rf"=\left[{latex(primitive)}\right]_{{{latex(lo)}}}^{{{latex(hi)}}}={latex(answer)}",
+    }]
+    return answer, steps
 
 
 def numerical_solution(s, integral, expression, x, lower, upper, interval, continuous_on, latex):
@@ -591,6 +807,11 @@ def solve_integral(text, mode="symbolic"):
         lambda node: isinstance(node, AppliedUndef) and node.func.__name__ == str(variable) and len(node.args) == 1,
         lambda node: variable*node.args[0],
     ).xreplace(replacements)
+    named_functions = {"sech": s.sech, "csch": s.csch, "erf": s.erf, "erfc": s.erfc}
+    original = original.replace(
+        lambda node: isinstance(node, AppliedUndef) and node.func.__name__ in named_functions and len(node.args) == 1,
+        lambda node: named_functions[node.func.__name__](node.args[0]),
+    )
     lower, upper = (bound.xreplace(replacements) for bound in (lower, upper))
     if any(expr.has(AppliedUndef) for expr in (original, lower, upper)):
         return {"status": "undefined function in integral"}
@@ -607,7 +828,13 @@ def solve_integral(text, mode="symbolic"):
         return {"status": "equal bounds"}
 
     if mode != "numerical":
-        identity = gaussian_moments(s, original, x, lower, upper, latex)
+        identity = fourier_rational_integral(s, original, x, lower, upper, latex)
+        if identity is None:
+            identity = hyperbolic_secant_transform(s, original, x, lower, upper, latex)
+        if identity is None:
+            identity = gaussian_moments(s, original, x, lower, upper, latex)
+        if identity is None:
+            identity = gaussian_reciprocal(s, original, x, lower, upper, latex)
         if identity is None:
             identity = identity_solution(s, original, x, lower, upper, latex)
         if identity is not None:
@@ -653,6 +880,11 @@ def solve_integral(text, mode="symbolic"):
                 "description": "The sum integrates to twice the original integral. Multiply by the signed interval length and divide by two.",
                 "math": rf"I=\frac{{\left({latex(upper-lower)}\right)\left({latex(paired)}\right)}}{{2}}={latex(answer)}",
             }]
+
+    if answer is None:
+        transformed = tangent_half_angle(s, original, x, lower, upper, interval, latex)
+        if transformed is not None:
+            answer, steps = transformed
 
     if answer is None:
         integrand = s.factor_terms(original)
@@ -758,7 +990,7 @@ def run_batch(puzzles, timeout, mode):
             if puzzle["category"] != "Integrals" or text is None:
                 results.append((puzzle, {"status": "unsupported question format"}))
                 continue
-            if mode == "identity" and not re.search(r"\\(?:ln\b|lceil|lfloor|sum|exp\b)|K_|e\s*\^|\\sqrt\s*\{\s*1\s*-", text):
+            if mode == "identity" and not re.search(r"\\(?:ln\b|cos\b|sech\b|lceil|lfloor|sum|exp\b)|K_|e\s*\^|\\sqrt\s*\{\s*1\s*-", text):
                 results.append((puzzle, {"status": "outside identity scan"}))
                 continue
             if process is None:

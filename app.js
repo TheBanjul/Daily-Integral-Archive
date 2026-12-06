@@ -13,6 +13,22 @@ const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 const BUILTIN_PUZZLES = [...window.BUILTIN_PUZZLES, ...window.BEGINNER_PUZZLES];
 
 const categoryNav = document.querySelector("#category-nav");
+const methodsGuide = document.querySelector("#methods-guide");
+const solverPanel = document.querySelector("#solver-panel");
+const decodePanel = document.querySelector("#decode-panel");
+const decodeDifficulty = document.querySelector("#decode-difficulty");
+const decodeType = document.querySelector("#decode-type");
+const decodeMethod = document.querySelector("#decode-method");
+const decodeEvidence = document.querySelector("#decode-evidence");
+const decodeSolution = document.querySelector("#decode-solution");
+const decodeSort = document.querySelector("#decode-sort");
+const decodeMethodCount = document.querySelector("#decode-method-count");
+const decodedPuzzles = BUILTIN_PUZZLES.map(puzzle => ({
+  puzzle,
+  details: window.DecodeArchive.describe(puzzle, window.GENERATED_SOLUTIONS)
+}));
+const decodedById = new Map(decodedPuzzles.map(record => [record.puzzle.id, record.details]));
+const archiveSections = document.querySelectorAll(".archive-summary, .archive-panel, .day-section, .privacy-note");
 const calendar = document.querySelector("#calendar");
 const monthLabel = document.querySelector("#month-label");
 const selectedDateLabel = document.querySelector("#selected-date");
@@ -32,8 +48,11 @@ const difficultyList = document.querySelector("#difficulty-list");
 const today = new Date();
 let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 let selectedDate = toDateKey(today);
-let selectedCategory = "All";
+let selectedCategory = "Integrals";
 let selectedDifficulty = "All";
+let isMethodsView = false;
+let isDecodeView = false;
+let isSolverView = false;
 const initialDate = new URLSearchParams(window.location.search).get("date");
 if (initialDate && isValidDateKey(initialDate)) {
   selectedDate = initialDate;
@@ -192,17 +211,34 @@ function showStatus(message, isError = false) {
 
 function renderCategories() {
   categoryNav.replaceChildren();
-  const categories = ["All", ...CATEGORIES];
+  const categories = ["All", "Integrals", "Methods", "Decode", "Engineering",
+    ...CATEGORIES.slice(1).filter(category => category !== "LilyPath" && category !== "Engineering")];
   for (const category of categories) {
     const button = document.createElement("button");
-    button.className = "category-button";
+    button.className = !["All", "Integrals", "Methods", "Decode", "Engineering"].includes(category)
+      ? "category-button category-other"
+      : "category-button";
     button.type = "button";
-    button.textContent = category;
-    button.setAttribute("aria-pressed", String(selectedCategory === category));
+    button.textContent = categoryLabel(category);
+    button.setAttribute("aria-pressed", String(
+      category === "Methods" ? isMethodsView : category === "Decode" ? isDecodeView
+        : category === "Engineering" ? isSolverView
+          : !isMethodsView && !isDecodeView && !isSolverView && selectedCategory === category
+    ));
+    if (category === "Methods") button.setAttribute("aria-controls", "methods-guide");
+    if (category === "Decode") button.setAttribute("aria-controls", "decode-panel");
+    if (category === "Engineering") button.setAttribute("aria-controls", "solver-panel");
     button.addEventListener("click", () => {
-      selectedCategory = category;
-      selectedDifficulty = "All";
+      isMethodsView = category === "Methods";
+      isDecodeView = category === "Decode";
+      isSolverView = category === "Engineering";
+      if (isDecodeView) selectedDifficulty = "All";
+      if (!isMethodsView && !isDecodeView && !isSolverView) {
+        selectedCategory = category;
+        selectedDifficulty = "All";
+      }
       render();
+      categoryNav.querySelector('[aria-pressed="true"]').focus();
     });
     categoryNav.append(button);
   }
@@ -211,7 +247,7 @@ function renderCategories() {
   for (const category of CATEGORIES) {
     const option = document.createElement("option");
     option.value = category;
-    option.textContent = category;
+    option.textContent = categoryLabel(category);
     puzzleCategory.append(option);
   }
 
@@ -224,7 +260,24 @@ function renderCategories() {
   }
 }
 
+function categoryLabel(category) {
+  return category === "Engineering" ? "Solver" : category;
+}
+
+function getDecodeFilters() {
+  return {
+    difficulty: decodeDifficulty.value,
+    type: decodeType.value,
+    method: decodeMethod.value,
+    evidence: decodeEvidence.value,
+    solution: decodeSolution.value
+  };
+}
+
 function getVisiblePuzzles() {
+  if (isDecodeView) {
+    return window.DecodeArchive.filter(decodedPuzzles, getDecodeFilters()).map(record => record.puzzle);
+  }
   return puzzles.filter(puzzle =>
     selectedCategory === "All" || puzzle.category === selectedCategory
   );
@@ -343,17 +396,33 @@ function renderDay() {
       puzzle.date === selectedDate &&
       (selectedDifficulty === "All" || puzzle.difficulty === selectedDifficulty)
     )
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .sort((a, b) => {
+      if (isDecodeView && decodeSort.value === "difficulty") {
+        const difference = DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty);
+        if (difference) return difference;
+      }
+      if (isDecodeView && decodeSort.value === "method") {
+        const method = puzzle => {
+          const details = decodedById.get(puzzle.id);
+          const id = details.verified[0] || details.suggested[0];
+          return window.DecodeArchive.METHODS.find(item => item.id === id)?.label || "Unclassified";
+        };
+        const difference = method(a).localeCompare(method(b));
+        if (difference) return difference;
+      }
+      return a.title.localeCompare(b.title);
+    });
 
   if (!entries.length) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     const title = document.createElement("strong");
-    title.textContent = "Nothing archived for this day yet.";
+    title.textContent = isDecodeView ? "No matching built-in questions on this date." : "Nothing archived for this day yet.";
     const copy = document.createElement("p");
-    copy.textContent = selectedCategory === "All"
+    copy.textContent = isDecodeView ? "Choose another date or adjust the Decode filters."
+      : selectedCategory === "All"
       ? "Add one of your own problems to start filling the calendar."
-      : `No ${selectedCategory.toLowerCase()} problems on this date. Add one whenever you're ready.`;
+      : `No ${categoryLabel(selectedCategory).toLowerCase()} problems on this date. Add one whenever you're ready.`;
     empty.append(title, copy);
     dayProblems.append(empty);
     return;
@@ -361,30 +430,71 @@ function renderDay() {
 
   for (const puzzle of entries) {
     const button = document.createElement("button");
-    button.className = "problem-card";
+    button.className = isDecodeView ? "problem-card decode-card" : "problem-card";
     button.type = "button";
-    button.addEventListener("click", () => showPuzzleDetails(puzzle.id));
+    button.addEventListener("click", () => isDecodeView ? openPuzzle(puzzle.id) : showPuzzleDetails(puzzle.id));
 
     const category = document.createElement("span");
     category.className = "problem-card-category";
-    category.textContent = puzzle.category;
+    category.textContent = isDecodeView ? `${difficultyLabel(puzzle.difficulty)} · ${categoryLabel(puzzle.category)}` : categoryLabel(puzzle.category);
     const title = document.createElement("strong");
     title.textContent = puzzle.title;
     const preview = document.createElement("span");
     preview.className = "problem-card-preview";
     renderMath(preview, puzzle.prompt, true);
     button.append(category, title, preview);
+    if (isDecodeView) {
+      const details = decodedById.get(puzzle.id);
+      const featureNames = details.types.map(id => window.DecodeArchive.TYPES.find(type => type.id === id).label);
+      const nameMethods = ids => ids.map(id => window.DecodeArchive.METHODS.find(method => method.id === id).label).join(", ");
+      const addDetail = (label, value) => {
+        const line = document.createElement("span");
+        line.className = "decode-detail";
+        line.textContent = `${label}: ${value}`;
+        button.append(line);
+      };
+      addDetail("Features", featureNames.join(", ") || "Other or not detected");
+      if (details.bounds) {
+        const bounds = document.createElement("span");
+        bounds.className = "decode-detail decode-bounds";
+        renderMath(bounds, `First integral bounds: \\(${details.bounds.lower}\\) to \\(${details.bounds.upper}\\)`);
+        button.append(bounds);
+      }
+      if (details.verified.length) addDetail("Recorded method", nameMethods(details.verified));
+      if (details.suggested.length) addDetail("Possible method, unverified", nameMethods(details.suggested));
+      if (!details.verified.length && !details.suggested.length) addDetail("Method", "Not identified");
+      addDetail("Solution", details.solution === "exact" ? "Exact worked solution"
+        : details.solution === "numerical" ? "Numerical estimate" : "No generated solution");
+      addDetail("Open", "View question and available solution");
+    }
     dayProblems.append(button);
   }
 }
 
 function render() {
+  methodsGuide.hidden = !isMethodsView;
+  solverPanel.hidden = !isSolverView;
+  for (const section of archiveSections) section.hidden = isMethodsView || isSolverView;
+  decodePanel.hidden = !isDecodeView;
+  document.querySelector(".privacy-note").hidden = isMethodsView || isDecodeView || isSolverView;
+  document.querySelector("#add-day-button").hidden = isDecodeView;
   renderCategories();
   renderCalendar();
   renderDay();
   const count = getVisiblePuzzles().length;
-  archiveCount.textContent = `${count} ${count === 1 ? "problem" : "problems"} saved` +
-    (selectedCategory === "All" ? "" : ` · ${selectedCategory}`);
+  archiveCount.textContent = isDecodeView
+    ? `${count} matching built-in ${count === 1 ? "question" : "questions"}`
+    : `${count} ${count === 1 ? "problem" : "problems"} saved` +
+      (selectedCategory === "All" ? "" : ` · ${categoryLabel(selectedCategory)}`);
+  const method = window.DecodeArchive.METHODS.find(item => item.id === decodeMethod.value);
+  decodeMethodCount.hidden = !isDecodeView || !method;
+  if (isDecodeView && method) {
+    const total = window.DecodeArchive.filter(decodedPuzzles, {
+      ...getDecodeFilters(), method: "all", evidence: "all"
+    }).length;
+    const evidence = decodeEvidence.options[decodeEvidence.selectedIndex].textContent.toLowerCase();
+    decodeMethodCount.textContent = `${count} of ${total} built-in entries match ${method.label} (${evidence}). Total reflects difficulty, feature and solution filters and includes repeated Daily questions.`;
+  }
 }
 
 function openAddDialog(date = selectedDate, difficulty) {
@@ -401,7 +511,7 @@ function openDateDialog(date) {
   selectedDate = date;
   const parsedDate = parseDateKey(date);
   document.querySelector("#date-category").textContent =
-    selectedCategory === "All" ? "All subjects" : selectedCategory;
+    isDecodeView ? "Decode" : selectedCategory === "All" ? "All subjects" : categoryLabel(selectedCategory);
   document.querySelector("#date-title").textContent =
     new Intl.DateTimeFormat(undefined, {
       weekday: "long",
@@ -431,13 +541,14 @@ function openDateDialog(date) {
     const status = document.createElement("span");
     status.textContent = matches.length
       ? `${matches.length} ${matches.length === 1 ? "problem" : "problems"}`
-      : "Nothing added yet";
+      : isDecodeView ? "No matching questions" : "Nothing added yet";
     label.append(title, status);
 
     const openButton = document.createElement("button");
     openButton.className = "button difficulty-open";
     openButton.type = "button";
     openButton.textContent = "Open";
+    openButton.disabled = isDecodeView && !matches.length;
     openButton.addEventListener("click", () => openDifficulty(date, difficulty, matches));
 
     row.append(icon, label, openButton);
@@ -487,7 +598,7 @@ function showPuzzleDetails(id) {
   }
   activePuzzleId = id;
   document.querySelector("#detail-meta").textContent =
-    `${puzzle.category} · ${difficultyLabel(puzzle.difficulty)} · ${new Intl.DateTimeFormat(undefined, {
+    `${categoryLabel(puzzle.category)} · ${difficultyLabel(puzzle.difficulty)} · ${new Intl.DateTimeFormat(undefined, {
       month: "long",
       day: "numeric",
       year: "numeric"
@@ -581,6 +692,105 @@ document.querySelector("#today-button").addEventListener("click", () => {
   render();
 });
 
+for (const type of window.DecodeArchive.TYPES) decodeType.add(new Option(type.label, type.id));
+for (const method of window.DecodeArchive.METHODS) decodeMethod.add(new Option(method.label, method.id));
+for (const control of [decodeDifficulty, decodeType, decodeMethod, decodeEvidence, decodeSolution, decodeSort]) {
+  control.addEventListener("change", render);
+}
+
+const solverForm = document.querySelector("#solver-form");
+const solverResult = document.querySelector("#solver-result");
+const solverMessage = document.querySelector("#solver-message");
+const solverPreviewContainer = document.querySelector("#solver-preview-container");
+const solverPreview = document.querySelector("#solver-preview");
+const solverPreviewMessage = document.querySelector("#solver-preview-message");
+const solverMethods = document.querySelector("#solver-methods");
+let solverPreviewTimer;
+
+function readSolverPrompt() {
+  const integrand = document.querySelector("#solver-integrand").value.trim();
+  const lowerInput = document.querySelector("#solver-lower").value.trim();
+  const upperInput = document.querySelector("#solver-upper").value.trim();
+  if (!integrand || integrand.length > 300) {
+    return { error: "Enter an integrand of up to 300 characters." };
+  }
+  const parseBound = value => {
+    if (/^\+?(?:inf|infinity|\\infty)$/i.test(value)) return "\\infty";
+    if (/^-(?:inf|infinity|\\infty)$/i.test(value)) return "-\\infty";
+    if (!/^[+-]?\d+$/.test(value) || !Number.isSafeInteger(Number(value))) return null;
+    return String(Number(value));
+  };
+  const lower = lowerInput ? parseBound(lowerInput) : "";
+  const upper = upperInput ? parseBound(upperInput) : "";
+  if ((lowerInput && !lower) || (upperInput && !upper) || Boolean(lowerInput) !== Boolean(upperInput)) {
+    return { error: "Enter two integer or infinity bounds, or leave both bounds empty." };
+  }
+  const bounds = lowerInput ? `_{${lower}}^{${upper}}` : "";
+  return { prompt: `\\int${bounds} ${integrand} dx` };
+}
+
+function updateSolverPreview() {
+  const { prompt, error } = readSolverPrompt();
+  solverPreviewContainer.hidden = !prompt;
+  solverPreviewMessage.textContent = error && document.querySelector("#solver-integrand").value.trim() ? error : "";
+  solverMethods.textContent = "";
+  if (prompt) {
+    renderMath(solverPreview, `\\[${prompt}\\]`);
+    const options = [...document.querySelector("#solver-method").options];
+    const supported = options.filter(option => solveUsingMethod(prompt, option.value)).map(option => option.textContent);
+    solverMethods.textContent = supported.length
+      ? `This solver can currently solve it using: ${supported.join(", ")}. Other methods may also work mathematically.`
+      : "This solver doesn't recognize a supported method for this input. Other methods may still work mathematically.";
+  }
+}
+
+solverForm.addEventListener("input", () => {
+  solverResult.hidden = true;
+  solverMessage.textContent = "";
+  solverPreviewContainer.hidden = true;
+  solverMethods.textContent = "";
+  window.clearTimeout(solverPreviewTimer);
+  solverPreviewTimer = window.setTimeout(updateSolverPreview, 200);
+});
+solverForm.addEventListener("submit", event => {
+  event.preventDefault();
+  solverResult.hidden = true;
+  solverMessage.textContent = "";
+  window.clearTimeout(solverPreviewTimer);
+  const { prompt, error } = readSolverPrompt();
+  updateSolverPreview();
+  if (error) {
+    solverMessage.textContent = error;
+    return;
+  }
+  const solution = solveUsingMethod(prompt, document.querySelector("#solver-method").value);
+  if (!solution) {
+    solverMessage.textContent = "I can't solve this integral with that method yet. Check the input or try another method.";
+    return;
+  }
+  renderMath(document.querySelector("#solver-answer"), solution.answer);
+  const steps = document.querySelector("#solver-steps");
+  steps.replaceChildren();
+  solution.steps.forEach((step, index) => {
+    const section = document.createElement("section");
+    section.className = "solution-step";
+    const label = document.createElement("p");
+    label.className = "solution-label";
+    label.textContent = `STEP ${index + 1}`;
+    const title = document.createElement("h4");
+    title.textContent = step.title;
+    const description = document.createElement("p");
+    description.className = "solution-description";
+    const math = document.createElement("div");
+    math.className = "solution-equation";
+    section.append(label, title, description, math);
+    steps.append(section);
+    renderMath(description, step.description);
+    renderMath(math, `\\[${step.math}\\]`);
+  });
+  solverResult.hidden = false;
+});
+
 document.querySelector("#add-puzzle-button").addEventListener("click", () => openAddDialog());
 document.querySelector("#add-day-button").addEventListener("click", () => openAddDialog());
 document.querySelector("#export-button").addEventListener("click", exportArchive);
@@ -640,6 +850,9 @@ puzzleForm.addEventListener("submit", event => {
   visibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
   selectedCategory = "All";
   if (savePuzzles()) {
+    isMethodsView = false;
+    isDecodeView = false;
+    isSolverView = false;
     puzzleDialog.close();
     render();
     showStatus("Problem added to your archive.");

@@ -19,8 +19,17 @@ const context = vm.createContext({
   window: { BUILTIN_PUZZLES: [], BEGINNER_PUZZLES: [], location: { search: "" } },
   URLSearchParams
 });
+const solverCore = fs.readFileSync(path.join(__dirname, "solver-core.js"), "utf8");
+vm.runInContext(solverCore, context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, "play.js"), "utf8"), context);
 const solve = context.solveIntegral;
+
+test("accepts exact complementary error function answers", () => {
+  assert.equal(context.compareNumericAnswer("pi*e*erfc(1)", 1.3432934216467352).status, "exact");
+  assert.ok(Math.abs(context.numericAnswer("erfc(-1)").value - 1.8427007929497148) < 1e-14);
+  assert.ok(Math.abs(context.numericAnswer("erfc(2)").value - 0.004677734981047266) < 1e-16);
+  assert.equal(context.numericAnswer("erfc(0)").value, 1);
+});
 
 test("includes every available source question on its mapped date", () => {
   const source = JSON.parse(fs.readFileSync(path.join(__dirname, "puzzles_1-450_1796408203905.json"), "utf8"));
@@ -103,8 +112,376 @@ test("opens a pinned Beginner question without relying on browser storage", () =
     }
   });
   const playSource = fs.readFileSync(path.join(__dirname, "play.js"), "utf8");
+  vm.runInContext(solverCore, beginnerContext);
   vm.runInContext(playSource.slice(0, playSource.lastIndexOf("\ntry {")), beginnerContext);
   assert.equal(beginnerContext.getPuzzle(), puzzle);
+});
+
+test("places Solver after Decode and keeps the Engineering category accessible", () => {
+  function element() {
+    return {
+      children: [], attributes: {}, hidden: true,
+      classList: { toggle() {} },
+      replaceChildren() { this.children = []; },
+      append(child) { this.children.push(child); },
+      setAttribute(name, value) { this.attributes[name] = value; },
+      addEventListener(name, callback) { this[name] = callback; },
+      querySelector() { return this.children.find(child => child.attributes["aria-pressed"] === "true"); },
+      focus() {}
+    };
+  }
+  const elements = new Map();
+  const appContext = vm.createContext({
+    document: {
+      querySelector(selector) {
+        if (!elements.has(selector)) elements.set(selector, element());
+        return elements.get(selector);
+      },
+      querySelectorAll() { return []; },
+      createElement: element
+    },
+    window: {
+      BUILTIN_PUZZLES: [], BEGINNER_PUZZLES: [], location: { search: "" },
+      DecodeArchive: { describe() {} },
+      localStorage: { getItem() { return null; } }
+    },
+    URLSearchParams
+  });
+  const appSource = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  vm.runInContext(appSource.slice(0, appSource.indexOf('document.querySelector("#previous-month")')), appContext);
+  vm.runInContext("render = () => renderCategories()", appContext);
+  appContext.renderCategories();
+  const buttons = elements.get("#category-nav").children;
+  assert.deepEqual(buttons.map(button => button.textContent),
+    ["All", "Integrals", "Methods", "Decode", "Solver", "Derivatives", "Differentials", "Limits", "Logic"]);
+  assert.equal(buttons[1].attributes["aria-pressed"], "true");
+  assert.ok(!buttons[4].className.includes("category-other"));
+  buttons[4].click();
+  assert.equal(vm.runInContext("isSolverView", appContext), true);
+  assert.equal(vm.runInContext("selectedCategory", appContext), "Integrals");
+  assert.equal(elements.get("#category-nav").children[4].attributes["aria-pressed"], "true");
+  const solverOption = elements.get("#puzzle-category").children.find(option => option.value === "Engineering");
+  assert.equal(solverOption.textContent, "Solver");
+});
+
+test("only returns worked solutions using the requested method", () => {
+  const polynomial = String.raw`\int_{0}^{2} 3x^2-2x+1 dx`;
+  const chain = String.raw`\int\sin(2x)dx`;
+  const parts = String.raw`\int_{1}^{4}\cos(\ln(x))dx`;
+  assert.equal(context.solveUsingMethod(polynomial, "power").answer, String.raw`\[6\]`);
+  assert.equal(context.solveUsingMethod(chain, "chain").answer, String.raw`\[-\frac{\cos\left(2x\right)}{2}+C\]`);
+  assert.ok(context.solveUsingMethod(parts, "parts").steps.some(step => step.title === "Integrate by parts"));
+  assert.ok(context.solveUsingMethod(parts, "substitution").steps.some(step => step.title === "Make a substitution"));
+  assert.equal(context.solveUsingMethod(polynomial, "parts"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int \tan(x)dx`, "chain"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-1}^{1}x^{-1}dx`, "power"), null);
+  assert.throws(() => context.solveUsingMethod(polynomial, "unsupported"), /Unknown integration method/);
+});
+
+test("solves linear powers by substitution with exact bounds", () => {
+  const solution = context.solveUsingMethod(String.raw`\int_{0}^{1}(2x+1)^3dx`, "substitution");
+  assert.equal(solution.answer, String.raw`\[10\]`);
+  assert.match(solution.steps[0].math, /u=2x\+1/);
+  assert.ok(solution.steps[0].math.includes(String.raw`\int_{1}^{3}`));
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{1}(-2x+3)^2dx`, "substitution").answer, String.raw`\[\frac{13}{3}\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int(0x+1)^2dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty}(2x+1)^3dx`, "substitution"), null);
+});
+
+test("solves reciprocal powers without crossing zero", () => {
+  assert.equal(context.solveUsingMethod(String.raw`\int x^{-2}dx`, "power").answer, String.raw`\[-x^{-1}+C\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{1}^{2}x^{-2}dx`, "power").answer, String.raw`\[\frac{1}{2}\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-2}^{-1}x^{-3}dx`, "power").answer, String.raw`\[-\frac{3}{8}\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{2}^{1}2x^{-3}dx`, "power").answer, String.raw`\[-\frac{3}{4}\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-1}^{1}x^{-2}dx`, "power"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{1}x^{-2}dx`, "power"), null);
+});
+
+test("substitutes quadratic arguments in elementary functions", () => {
+  const cases = [
+    [String.raw`x\sin(x^2)`, x => x * Math.sin(x * x)],
+    [String.raw`-2x\cos(-3x^2)`, x => -2 * x * Math.cos(-3 * x * x)],
+    [String.raw`3xe^{2x^2}`, x => 3 * x * Math.exp(2 * x * x)]
+  ];
+  for (const [integrand, expected] of cases) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "substitution");
+    const primitive = solution.steps[1].math.split("F(x)=")[1];
+    const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+    for (const x of [-1, 0, 0.7]) {
+      assert.ok(Math.abs((value(x + 1e-5) - value(x - 1e-5)) / 2e-5 - expected(x)) < 1e-6, integrand);
+    }
+    const definite = context.solveUsingMethod(String.raw`\int_{0}^{1} ` + integrand + " dx", "substitution");
+    assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(1) - value(0))) < 1e-10, integrand);
+    assert.equal(context.solveUsingMethod(String.raw`\int_{-1}^{1} ` + integrand + " dx", "substitution").answer, String.raw`\[0\]`);
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int\sin(x^2)dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int x\sin(0x^2)dx`, "substitution"), null);
+});
+
+test("solves shifted elementary functions by substitution and reverse chain rule", () => {
+  for (const [integrand, expected] of [
+    [String.raw`3\sin(2x+1)`, x => 3 * Math.sin(2 * x + 1)],
+    [String.raw`-2\cos(-3x-2)`, x => -2 * Math.cos(-3 * x - 2)],
+    [String.raw`e^{-2x+3}`, x => Math.exp(-2 * x + 3)]
+  ]) {
+    for (const method of ["substitution", "chain"]) {
+      const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", method);
+      const primitive = solution.steps[1].math.split("F(x)=")[1];
+      const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+      for (const x of [-1, 0, 0.7]) {
+        assert.ok(Math.abs((value(x + 1e-5) - value(x - 1e-5)) / 2e-5 - expected(x)) < 1e-6);
+      }
+      const definite = context.solveUsingMethod(String.raw`\int_{1}^{-1} ` + integrand + " dx", method);
+      assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(-1) - value(1))) < 1e-9);
+    }
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int\sin(0x+1)dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int\sin(2x+1+3)dx`, "substitution"), null);
+});
+
+test("selects improper limits only for supported convergent integrals", () => {
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty}e^{-2x}dx`, "improper").answer, String.raw`\[\frac{1}{2}\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{1}^{\infty}x^{-2}dx`, "improper").answer, String.raw`\[1\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty}e^{2x}dx`, "improper"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-1}^{\infty}x^{-2}dx`, "improper"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{1}x^2dx`, "improper"), null);
+});
+
+test("substitutes quadratic powers with their derivative factor", () => {
+  const solution = context.solveUsingMethod(String.raw`\int_{0}^{1}x(x^2+1)^2dx`, "substitution");
+  assert.equal(solution.answer, String.raw`\[\frac{7}{6}\]`);
+  assert.ok(solution.steps[0].math.includes(String.raw`du=2x\,dx`));
+  assert.ok(solution.steps[0].math.includes(String.raw`\int_{1}^{2}`));
+  const reversed = context.solveUsingMethod(String.raw`\int_{0}^{1}2x(-3x^2+2)^2dx`, "substitution");
+  assert.equal(reversed.answer, String.raw`\[1\]`);
+  assert.ok(reversed.steps[0].math.includes(String.raw`\int_{2}^{-1}`));
+  assert.equal(context.solveUsingMethod(String.raw`\int(x^2+1)^2dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int x(x^3+1)^2dx`, "substitution"), null);
+});
+
+test("solves partial fractions only when distinct poles are avoided", () => {
+  const prompt = String.raw`\int\frac{1}{(x+1)(x+2)}dx`;
+  const solution = context.solveUsingMethod(prompt, "fractions");
+  assert.ok(solution.steps[0].math.includes(String.raw`\frac{1}{x+1}-\frac{1}{x+2}`));
+  assert.equal(solution.answer, String.raw`\[\ln\left|\frac{x+1}{x+2}\right|+C\]`);
+  const definite = context.solveUsingMethod(String.raw`\int_{0}^{1}\frac{1}{(x+1)(x+2)}dx`, "fractions");
+  assert.equal(definite.answer, String.raw`\[\left(\ln\left|\frac{2}{3}\right|\right)-\left(\ln\left|\frac{1}{2}\right|\right)\]`);
+  const reversedFactors = context.solveUsingMethod(String.raw`\int\frac{2}{(x+2)(x+1)}dx`, "fractions");
+  assert.equal(reversedFactors.answer, String.raw`\[-2\ln\left|\frac{x+2}{x+1}\right|+C\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{1}{(x+1)(x+1)}dx`, "fractions"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-3}^{0}\frac{1}{(x+1)(x+2)}dx`, "fractions"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-1}^{-1}\frac{1}{(x+1)(x+2)}dx`, "fractions"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty}\frac{1}{(x+1)(x+2)}dx`, "fractions"), null);
+});
+
+test("decomposes three distinct linear factors without crossing poles", () => {
+  for (const [integrand, expected] of [
+    [String.raw`\frac{2}{(x+1)(x+2)(x+3)}`, x => 2 / ((x + 1) * (x + 2) * (x + 3))],
+    [String.raw`\frac{-3}{(x-2)(x+1)(x+4)}`, x => -3 / ((x - 2) * (x + 1) * (x + 4))]
+  ]) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "fractions");
+    const primitive = solution.steps[1].math.split("F(x)=")[1];
+    const numeric = expression => context.numericAnswer(expression.replace(/\\ln\\left\|(.+?)\\right\|/g, String.raw`\ln(\sqrt{($1)^2})`)).value;
+    const value = x => numeric(primitive.replace(/x/g, `(${x})`));
+    for (const x of [0, 0.5, 1]) {
+      assert.ok(Math.abs((value(x + 1e-5) - value(x - 1e-5)) / 2e-5 - expected(x)) < 1e-7);
+    }
+    const definite = context.solveUsingMethod(String.raw`\int_{1}^{0} ` + integrand + " dx", "fractions");
+    assert.ok(Math.abs(numeric(definite.answer) - (value(0) - value(1))) < 1e-10);
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{1}{(x+1)(x+1)(x+2)}dx`, "fractions"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-2}^{0}\frac{1}{(x+1)(x+2)(x+3)}dx`, "fractions"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-3}^{-3}\frac{1}{(x+1)(x+2)(x+3)}dx`, "fractions"), null);
+});
+
+test("integrates linear products by parts and evaluates finite bounds", () => {
+  const cases = [
+    [String.raw`xe^{2x}`, x => x * Math.exp(2 * x)],
+    [String.raw`-2x\sin(-3x)`, x => -2 * x * Math.sin(-3 * x)],
+    [String.raw`3x\cos(2x)`, x => 3 * x * Math.cos(2 * x)]
+  ];
+  for (const [integrand, expected] of cases) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "parts");
+    const primitive = solution.steps[1].math.split("F(x)=")[1];
+    const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+    for (const x of [-1, 0, 0.7]) {
+      const derivative = (value(x + 1e-5) - value(x - 1e-5)) / 2e-5;
+      assert.ok(Math.abs(derivative - expected(x)) < 1e-7, integrand);
+    }
+    const definite = context.solveUsingMethod(String.raw`\int_{-1}^{1} ` + integrand + " dx", "parts");
+    assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(1) - value(-1))) < 1e-10, integrand);
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int xe^{0x}dx`, "parts"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty}xe^{-x}dx`, "parts"), null);
+});
+
+test("repeats integration by parts for higher polynomial products", () => {
+  const cases = [
+    [String.raw`x^2e^{2x}`, x => x ** 2 * Math.exp(2 * x)],
+    [String.raw`-2x^3\sin(-3x)`, x => -2 * x ** 3 * Math.sin(-3 * x)],
+    [String.raw`3x^4\cos(2x)`, x => 3 * x ** 4 * Math.cos(2 * x)]
+  ];
+  for (const [integrand, expected] of cases) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "parts");
+    const primitive = solution.steps.find(step => step.title === "Combine the terms").math.split("F(x)=")[1];
+    const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+    for (const x of [-1, 0, 0.7]) {
+      assert.ok(Math.abs((value(x + 1e-5) - value(x - 1e-5)) / 2e-5 - expected(x)) < 1e-6, integrand);
+    }
+    const definite = context.solveUsingMethod(String.raw`\int_{-1}^{1} ` + integrand + " dx", "parts");
+    assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(1) - value(-1))) < 1e-10, integrand);
+    assert.ok(definite.steps.some(step => step.title === "Repeat integration by parts"));
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int x^9e^{x}dx`, "parts"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty}x^2e^{-x}dx`, "parts"), null);
+});
+
+test("recognizes logarithm and odd symmetry without crossing singularities", () => {
+  assert.equal(context.solveUsingMethod(String.raw`\int x^{-1}dx`, "logarithm").answer, String.raw`\[\ln|x|+C\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-1}^{1}x^{-1}dx`, "logarithm"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-2}^{2}(x^3+x)dx`, "symmetry").answer, String.raw`\[0\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-2}^{2}x^3+x dx`, "symmetry").answer, String.raw`\[0\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-2}^{2}x^2+x dx`, "symmetry"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{2}x^3 dx`, "symmetry"), null);
+});
+
+test("solves linear reciprocals and rejects bounds that touch or cross a pole", () => {
+  const prompt = String.raw`\int_{0}^{1}\frac{2}{2x+1}dx`;
+  for (const method of ["substitution", "logarithm"]) {
+    const solution = context.solveUsingMethod(prompt, method);
+    assert.equal(solution.answer, String.raw`\[\ln\left|\frac{3}{1}\right|\]`);
+    assert.ok(solution.steps.some(step => step.title === "Apply the logarithm rule"));
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{1}{-2x+3}dx`, "substitution").answer,
+    String.raw`\[-\frac{\ln\left|-2x+3\right|}{2}+C\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{2}\frac{1}{-2x+3}dx`, "substitution"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{1}^{0}\frac{1}{x-1}dx`, "logarithm"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{1}{0x+1}dx`, "logarithm"), null);
+});
+
+test("integrates powers times logarithms by parts on their real domain", () => {
+  for (const [integrand, expected] of [
+    [String.raw`x\ln(x)`, x => x * Math.log(x)],
+    [String.raw`-2x^2\ln(x)`, x => -2 * x * x * Math.log(x)],
+    [String.raw`\ln(x)`, x => Math.log(x)]
+  ]) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "parts");
+    const primitive = solution.steps[1].math.split("F(x)=")[1];
+    const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+    for (const x of [0.5, 1, 2]) {
+      const derivative = (value(x + 1e-5) - value(x - 1e-5)) / 2e-5;
+      assert.ok(Math.abs(derivative - expected(x)) < 1e-7, integrand);
+    }
+    const definite = context.solveUsingMethod(String.raw`\int_{1}^{2} ` + integrand + " dx", "parts");
+    assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(2) - value(1))) < 1e-10);
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{2}x\ln(x)dx`, "parts"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-2}^{1}x\ln(x)dx`, "parts"), null);
+});
+
+test("uses symmetry for even polynomials with forward and reversed bounds", () => {
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-1}^{1}x^2+1 dx`, "symmetry").answer, String.raw`\[\frac{8}{3}\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{1}^{-1}x^2+1 dx`, "symmetry").answer, String.raw`\[-\frac{8}{3}\]`);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{-1}^{1}x^2+x dx`, "symmetry"), null);
+});
+
+test("integrates sine and cosine squares with trigonometric identities", () => {
+  for (const [integrand, expected] of [
+    [String.raw`\sin^2(x)`, x => Math.sin(x) ** 2],
+    [String.raw`-2\cos^{2}(-3x)`, x => -2 * Math.cos(-3 * x) ** 2]
+  ]) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "trig");
+    const primitive = solution.steps[1].math.split("F(x)=")[1];
+    const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+    for (const x of [-1, 0, 0.7]) {
+      assert.ok(Math.abs((value(x + 1e-5) - value(x - 1e-5)) / 2e-5 - expected(x)) < 1e-7);
+    }
+    const definite = context.solveUsingMethod(String.raw`\int_{1}^{-1} ` + integrand + " dx", "trig");
+    assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(-1) - value(1))) < 1e-10);
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int\sin^3(x)dx`, "trig"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int\sin^2(0x)dx`, "trig"), null);
+});
+
+test("uses tangent substitution for reciprocal sums of squares", () => {
+  for (const [integrand, expected] of [
+    [String.raw`\frac{1}{x^2+4}`, x => 1 / (x * x + 4)],
+    [String.raw`\frac{-3}{x^{2}+1}`, x => -3 / (x * x + 1)]
+  ]) {
+    const solution = context.solveUsingMethod(String.raw`\int ` + integrand + " dx", "trigsub");
+    const primitive = solution.steps[1].math.split("F(x)=")[1];
+    const value = x => context.numericAnswer(primitive.replace(/x/g, `(${x})`)).value;
+    for (const x of [-2, 0, 0.7]) {
+      assert.ok(Math.abs((value(x + 1e-5) - value(x - 1e-5)) / 2e-5 - expected(x)) < 1e-7);
+    }
+    const definite = context.solveUsingMethod(String.raw`\int_{0}^{2} ` + integrand + " dx", "trigsub");
+    assert.ok(Math.abs(context.numericAnswer(definite.answer).value - (value(2) - value(0))) < 1e-10);
+  }
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{1}{x^2+2}dx`, "trigsub"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int\frac{1}{x^2+0}dx`, "trigsub"), null);
+  assert.equal(context.solveUsingMethod(String.raw`\int_{0}^{\infty}\frac{1}{x^2+4}dx`, "trigsub"), null);
+});
+
+test("every advertised method returns a worked solution for a supported input", () => {
+  const cases = [
+    ["power", String.raw`\int_{0}^{1}x^2dx`, String.raw`\[\frac{1}{3}\]`],
+    ["logarithm", String.raw`\int x^{-1}dx`, String.raw`\[\ln|x|+C\]`],
+    ["chain", String.raw`\int\sin(2x)dx`, String.raw`\[-\frac{\cos\left(2x\right)}{2}+C\]`],
+    ["substitution", String.raw`\int_{0}^{1}x(x^2+1)^2dx`, String.raw`\[\frac{7}{6}\]`],
+    ["parts", String.raw`\int x\ln(x)dx`, String.raw`\[\frac{x^{2}\ln(x)}{2}-\frac{x^{2}}{4}+C\]`],
+    ["fractions", String.raw`\int\frac{1}{(x+1)(x+2)}dx`, String.raw`\[\ln\left|\frac{x+1}{x+2}\right|+C\]`],
+    ["trig", String.raw`\int\sin^2(x)dx`, String.raw`\[\frac{x}{2}-\frac{\sin\left(2x\right)}{4}+C\]`],
+    ["trigsub", String.raw`\int\frac{1}{x^2+4}dx`, String.raw`\[\frac{\arctan\left(\frac{x}{2}\right)}{2}+C\]`],
+    ["improper", String.raw`\int_{0}^{\infty}e^{-2x}dx`, String.raw`\[\frac{1}{2}\]`],
+    ["symmetry", String.raw`\int_{-1}^{1}x^2+1 dx`, String.raw`\[\frac{8}{3}\]`]
+  ];
+  for (const [method, prompt, answer] of cases) {
+    const solution = context.solveUsingMethod(prompt, method);
+    assert.equal(solution?.answer, answer, method);
+    assert.ok(solution.steps.length > 0, method);
+  }
+});
+
+test("builds the same integral for the Solver preview and solution", () => {
+  const values = {
+    "#solver-integrand": { value: "3x^2-2x+1" },
+    "#solver-lower": { value: "" },
+    "#solver-upper": { value: "" }
+  };
+  const appSource = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const start = appSource.indexOf("function readSolverPrompt()");
+  const end = appSource.indexOf("function updateSolverPreview()", start);
+  assert.ok(start >= 0 && end > start);
+  const promptContext = vm.createContext({ document: { querySelector: selector => values[selector] } });
+  vm.runInContext(appSource.slice(start, end), promptContext);
+  assert.equal(promptContext.readSolverPrompt().prompt, String.raw`\int 3x^2-2x+1 dx`);
+  values["#solver-lower"].value = "-inf";
+  assert.match(promptContext.readSolverPrompt().error, /Enter two/);
+  values["#solver-upper"].value = "inf";
+  assert.equal(promptContext.readSolverPrompt().prompt, String.raw`\int_{-\infty}^{\infty} 3x^2-2x+1 dx`);
+  values["#solver-upper"].value = "1.5";
+  assert.match(promptContext.readSolverPrompt().error, /Enter two/);
+});
+
+test("each integration method links to its exact worked archive example and Wikipedia", () => {
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const cards = [...html.matchAll(/<article class="method-card">([\s\S]*?)<\/article>/g)];
+  assert.equal(cards.length, 7);
+  const data = { window: {} };
+  for (const filename of ["builtin-puzzles.js", "generated-solutions.js"]) {
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, filename), "utf8"), data);
+  }
+  for (const [, card] of cards) {
+    assert.match(card, /href="https:\/\/en\.wikipedia\.org\/wiki\/[^"]+"/);
+    const example = /href="play\.html\?id=([^&"]+)&amp;date=([^"]+)"/.exec(card);
+    assert.ok(example, "Method is missing its archive link");
+    const puzzle = data.window.BUILTIN_PUZZLES.find(item => item.id === example[1]);
+    assert.ok(puzzle, `Missing archive question ${example[1]}`);
+    assert.equal(puzzle.date, example[2]);
+    const solution = data.window.GENERATED_SOLUTIONS[puzzle.id];
+    assert.ok(solution && !solution.approximate && solution.prompt === puzzle.prompt && solution.steps.length,
+      `Missing exact worked solution for ${puzzle.id}`);
+  }
 });
 
 test("preserves personal problems that share a built-in signature through load and import", () => {

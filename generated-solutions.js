@@ -117,24 +117,23 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-100-hard": {
     "prompt": "\\[\\displaystyle \\int_{-\\infty}^{\\infty} \\frac{e^{-x^{2}}}{1+x^{2}}\\,dx\\]",
-    "answer": "\\[\\approx 1.34329342165\\]",
+    "answer": "\\[e \\pi \\operatorname{erfc}{\\left(1 \\right)}\\]",
     "value": 1.3432934216467352,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check both ends separately",
-        "description": "Split the interval at the point shown. Each substitution maps one half to (0, 1], with the original endpoint at zero. Each weighted integrand g includes the absolute Jacobian and has a finite limit there; neither half relies on cancellation with the other.",
-        "math": "\\begin{gathered}\\text{Split at }x=0\\\\x=1 - \\frac{1}{u^{4}},\\quad \\lim_{u\\to0^+}g_{1}(u)=0\\\\x=-1 + \\frac{1}{u^{4}},\\quad \\lim_{u\\to0^+}g_{2}(u)=0\\end{gathered}"
+        "title": "Represent the reciprocal as a Laplace integral",
+        "description": "The positive quadratic has no poles, and the nonnegative Gaussian integrals converge, so their order may be exchanged.",
+        "math": "\\frac1{x^{2} + 1}=\\int_0^\\infty e^{-t(x^{2} + 1)}\\,dt"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 1.34329342165"
+        "title": "Integrate the Gaussian first",
+        "description": "Evaluate the integral over the whole real line, then set the square of a new variable equal to the shifted Laplace parameter.",
+        "math": "\\int_{-\\infty}^\\infty e^{-(1+t)x^{2}}\\,dx=\\sqrt{\\frac{\\pi}{1+t}},\\qquad u=1\\sqrt{1+t}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 1.34329342165"
+        "title": "Use the complementary error function",
+        "description": "The remaining Gaussian tail is erfc at the new lower bound.",
+        "math": "I=e \\pi \\operatorname{erfc}{\\left(1 \\right)}"
       }
     ]
   },
@@ -163,24 +162,40 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-100-medium": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/2} \\frac{\\sin^{3}x\\cos^{5}x}{\\left(1-\\frac{1}{2}\\sin^{2}x\\right)^{3}}\\,dx\\]",
-    "answer": "\\[\\approx 0.0903548889591\\]",
+    "answer": "\\[-11 + \\ln{\\left(65536 \\right)}\\]",
     "value": 0.09035488895912495,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{2}} \\frac{\\sin^{3}{\\left(x \\right)} \\cos^{5}{\\left(x \\right)}}{\\left(1 - \\frac{\\sin^{2}{\\left(x \\right)}}{2}\\right)^{3}}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.0903548889591"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{1}\\frac{- 16 t^{13} + 80 t^{11} - 160 t^{9} + 160 t^{7} - 80 t^{5} + 16 t^{3}}{t^{18} + 3 t^{16} + 6 t^{14} + 10 t^{12} + 12 t^{10} + 12 t^{8} + 10 t^{6} + 6 t^{4} + 3 t^{2} + 1}\\,dt=\\left[- \\frac{32 t^{10} + 28 t^{8} + 56 t^{6} + 28 t^{4} + 32 t^{2}}{t^{12} + 2 t^{10} + 3 t^{8} + 4 t^{6} + 3 t^{4} + 2 t^{2} + 1} + 32 \\ln{\\left(t^{2} + 1 \\right)} - 16 \\ln{\\left(t^{4} + 1 \\right)}\\right]_{0}^{1}=-11 + \\ln{\\left(65536 \\right)}"
+      }
+    ]
+  },
+  "source-day-101-hard": {
+    "prompt": "\\[\\displaystyle \\int_{0}^{\\infty} \\frac{1-\\cos x}{x^{2}}\\cdot\\frac{1}{1+x^{2}}\\,dx\\]",
+    "answer": "\\[\\frac{\\pi}{2 e}\\]",
+    "value": 0.5778636748954609,
+    "steps": [
+      {
+        "title": "Split the denominator",
+        "description": "The apparent singularity at zero is removable, and the original integrand converges at infinity.",
+        "math": "\\frac{1}{u^2(u^2+a^2)}=\\frac1{a^2}\\left(\\frac1{u^2}-\\frac1{u^2+a^2}\\right)"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.0903548889591"
+        "title": "Use the Fourier transform of a quadratic denominator",
+        "description": "A contour in the upper half-plane for positive frequency, and evenness for negative frequency, gives this convergent cosine transform.",
+        "math": "\\int_0^\\infty\\frac{\\cos(bu)}{u^2+a^2}\\,du=\\frac{\\pi}{2a}e^{-a|b|},\\qquad a>0"
+      },
+      {
+        "title": "Combine the cosine differences",
+        "description": "Integration by parts and the Dirichlet integral give the first identity; the Fourier transform gives the second. Double the result for a whole-line integral.",
+        "math": "\\int_0^\\infty\\frac{1-\\cos(bu)}{u^2}\\,du=\\frac{\\pi|b|}{2},\\qquad I=\\frac{\\pi}{2 e}"
       }
     ]
   },
@@ -295,47 +310,50 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-105-medium": {
     "prompt": "\\[\\displaystyle \\int_{2}^{5} \\frac{x - 1}{\\sqrt{x + 2\\sqrt{x-1}}}\\, dx\\]",
-    "answer": "\\[\\approx 2.85573645045\\]",
+    "answer": "\\[\\ln{\\left(\\frac{4}{9} \\right)} + \\frac{11}{3}\\]",
     "value": 2.8557364504503377,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{2}^{5} \\frac{x - 1}{\\sqrt{x + 2 \\sqrt{x - 1}}}\\, dx"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\sqrt{x - 1},\\quad du=\\frac{1}{2 \\sqrt{x - 1}}\\,dx,\\quad\\int \\frac{x - 1}{\\sqrt{x + 2 \\sqrt{x - 1}}}\\,dx=\\int \\frac{2 u^{3}}{\\sqrt{u^{2} + 2 u + 1}}\\,du"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 2.85573645045"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=2 \\sqrt{x + 2 \\sqrt{x - 1}} \\left(\\frac{x}{3} - \\frac{5 \\sqrt{x - 1}}{6} + \\frac{3}{2}\\right) - \\frac{2 \\left(\\sqrt{x - 1} + 1\\right) \\ln{\\left(\\sqrt{x - 1} + 1 \\right)}}{\\sqrt{\\left(\\sqrt{x - 1} + 1\\right)^{2}}},\\qquad F'(x)=\\frac{x - 1}{\\sqrt{x + 2 \\sqrt{x - 1}}}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 2.85573645045"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{2}^{5}=\\left(9 - 2 \\ln{\\left(3 \\right)}\\right)-\\left(\\frac{16}{3} - 2 \\ln{\\left(2 \\right)}\\right)=\\ln{\\left(\\frac{4}{9} \\right)} + \\frac{11}{3}"
       }
     ]
   },
   "source-day-106-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{1} \\frac{e^{x}(1+x)}{1 + x^{2}e^{2x}}\\, dx\\]",
-    "answer": "\\[\\approx 1.21828290502\\]",
+    "answer": "\\[\\operatorname{atan}{\\left(e \\right)}\\]",
     "value": 1.2182829050172777,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{1} \\frac{\\left(x + 1\\right) e^{x}}{x^{2} e^{2 x} + 1}\\, dx"
+        "title": "Rewrite before integrating",
+        "description": "Use an equivalent form that exposes a simpler integration rule.",
+        "math": "\\frac{\\left(x + 1\\right) e^{x}}{x^{2} e^{2 x} + 1}=\\frac{x e^{x} + e^{x}}{x^{2} e^{2 x} + 1}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 1.21828290502"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=x e^{x},\\quad du=x e^{x} + e^{x}\\,dx,\\quad\\int \\frac{x e^{x} + e^{x}}{x^{2} e^{2 x} + 1}\\,dx=\\int \\frac{1}{u^{2} + 1}\\,du"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 1.21828290502"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\operatorname{atan}{\\left(x e^{x} \\right)},\\qquad F'(x)=\\frac{\\left(x + 1\\right) e^{x}}{x^{2} e^{2 x} + 1}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{1}=\\left(\\operatorname{atan}{\\left(e \\right)}\\right)-\\left(0\\right)=\\operatorname{atan}{\\left(e \\right)}"
       }
     ]
   },
@@ -562,24 +580,28 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-113-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\ln 2} \\frac{e^{5x} - e^{x}}{e^{4x} + e^{2x}}\\,dx\\]",
-    "answer": "\\[\\approx 0.5\\]",
+    "answer": "\\[\\frac{1}{2}\\]",
     "value": 0.5,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\ln{\\left(2 \\right)}} \\frac{e^{5 x} - e^{x}}{e^{4 x} + e^{2 x}}\\, dx"
+        "title": "Simplify the integrand",
+        "description": "Rewrite the integrand on the given interval before finding an antiderivative.",
+        "math": "\\frac{e^{5 x} - e^{x}}{e^{4 x} + e^{2 x}}=\\frac{\\left(e^{4 x} - 1\\right) e^{- x}}{e^{2 x} + 1}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.5"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=e^{4 x},\\quad du=4 e^{4 x}\\,dx,\\quad\\int \\frac{\\left(e^{4 x} - 1\\right) e^{- x}}{e^{2 x} + 1}\\,dx=\\int \\frac{u - 1}{4 u^{\\frac{7}{4}} + 4 u^{\\frac{5}{4}}}\\,du"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.5"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=e^{x} + e^{- x},\\qquad F'(x)=\\frac{\\left(e^{4 x} - 1\\right) e^{- x}}{e^{2 x} + 1}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{\\ln{\\left(2 \\right)}}=\\left(\\frac{5}{2}\\right)-\\left(2\\right)=\\frac{1}{2}"
       }
     ]
   },
@@ -853,24 +875,28 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-118-medium": {
     "prompt": "\\[\\displaystyle \\int_{1}^{\\sqrt{3}} \\frac{1}{x^{2}}\\ln\\!\\left(\\frac{x^{2}+1}{x}\\right)dx\\]",
-    "answer": "\\[\\approx 0.310860853078\\]",
+    "answer": "\\[-1 + \\ln{\\left(\\frac{3^{\\frac{\\sqrt{3}}{6}}}{2^{-1 + \\frac{2 \\sqrt{3}}{3}}} \\right)} + \\frac{\\pi}{6} + \\frac{\\sqrt{3}}{3}\\]",
     "value": 0.3108608530780228,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{1}^{\\sqrt{3}} \\frac{\\ln{\\left(\\frac{x^{2} + 1}{x} \\right)}}{x^{2}}\\, dx"
+        "title": "Rewrite before integrating",
+        "description": "Use an equivalent form that exposes a simpler integration rule.",
+        "math": "\\frac{\\ln{\\left(\\frac{x^{2} + 1}{x} \\right)}}{x^{2}}=\\frac{\\ln{\\left(\\frac{1}{x} \\right)} + \\ln{\\left(x^{2} + 1 \\right)}}{x^{2}}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.310860853078"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\ln{\\left(\\frac{1}{x} \\right)},\\quad du=- \\frac{1}{x}\\,dx,\\quad\\int \\frac{\\ln{\\left(\\frac{1}{x} \\right)} + \\ln{\\left(x^{2} + 1 \\right)}}{x^{2}}\\,dx=\\int - u e^{u} - e^{u} \\ln{\\left(1 + e^{- 2 u} \\right)}\\,du"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.310860853078"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=- 2 \\operatorname{atan}{\\left(\\frac{1}{x} \\right)} - \\frac{\\ln{\\left(\\frac{1}{x} \\right)}}{x} - \\frac{\\ln{\\left(x^{2} + 1 \\right)}}{x} + \\frac{1}{x},\\qquad F'(x)=\\frac{\\ln{\\left(\\frac{x^{2} + 1}{x} \\right)}}{x^{2}}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{1}^{\\sqrt{3}}=\\left(- \\frac{\\pi}{3} - \\frac{\\sqrt{3} \\ln{\\left(4 \\right)}}{3} - \\frac{\\sqrt{3} \\ln{\\left(\\frac{\\sqrt{3}}{3} \\right)}}{3} + \\frac{\\sqrt{3}}{3}\\right)-\\left(- \\frac{\\pi}{2} - \\ln{\\left(2 \\right)} + 1\\right)=-1 + \\ln{\\left(\\frac{3^{\\frac{\\sqrt{3}}{6}}}{2^{-1 + \\frac{2 \\sqrt{3}}{3}}} \\right)} + \\frac{\\pi}{6} + \\frac{\\sqrt{3}}{3}"
       }
     ]
   },
@@ -996,24 +1022,28 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-123-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{1}\\frac{x^{3}}{1+x+\\frac{x^{2}}{2}+\\frac{x^{3}}{6}}\\,dx\\]",
-    "answer": "\\[\\approx 0.11502448193\\]",
+    "answer": "\\[\\ln{\\left(\\frac{729}{262144} \\right)} + 6\\]",
     "value": 0.11502448192964258,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{1} \\frac{x^{3}}{\\frac{x^{3}}{6} + \\frac{x^{2}}{2} + x + 1}\\, dx"
+        "title": "Split into partial fractions",
+        "description": "Rewrite the rational function as simpler terms that can be integrated separately.",
+        "math": "\\frac{x^{3}}{\\frac{x^{3}}{6} + \\frac{x^{2}}{2} + x + 1}=- \\frac{18 \\left(x^{2} + 2 x + 2\\right)}{x^{3} + 3 x^{2} + 6 x + 6} + 6"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.11502448193"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=x^{3} + 3 x^{2} + 6 x + 6,\\quad du=3 x^{2} + 6 x + 6\\,dx,\\quad\\int \\frac{x^{2} + 2 x + 2}{x^{3} + 3 x^{2} + 6 x + 6}\\,dx=\\int \\frac{1}{3 u}\\,du"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.11502448193"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=6 x - 6 \\ln{\\left(x^{3} + 3 x^{2} + 6 x + 6 \\right)},\\qquad F'(x)=- \\frac{18 \\left(x^{2} + 2 x + 2\\right)}{x^{3} + 3 x^{2} + 6 x + 6} + 6"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{1}=\\left(6 - 6 \\ln{\\left(16 \\right)}\\right)-\\left(- 6 \\ln{\\left(6 \\right)}\\right)=\\ln{\\left(\\frac{729}{262144} \\right)} + 6"
       }
     ]
   },
@@ -1195,24 +1225,23 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-128-easy": {
     "prompt": "\\[\\displaystyle \\int_{e}^{e^{2}}\\frac{\\ln(2x)}{x\\ln x}\\,dx\\]",
-    "answer": "\\[\\approx 1.48045301392\\]",
+    "answer": "\\[\\ln{\\left(2 \\right)}^{2} + 1\\]",
     "value": 1.4804530139182015,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{e}^{e^{2}} \\frac{\\ln{\\left(2 x \\right)}}{x \\ln{\\left(x \\right)}}\\, dx"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\frac{1}{x},\\quad du=- \\frac{1}{x^{2}}\\,dx,\\quad\\int \\frac{\\ln{\\left(2 x \\right)}}{x \\ln{\\left(x \\right)}}\\,dx=\\int \\frac{- \\ln{\\left(\\frac{1}{u} \\right)} - \\ln{\\left(2 \\right)}}{u \\ln{\\left(\\frac{1}{u} \\right)}}\\,du"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 1.48045301392"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\ln{\\left(x \\right)} + \\ln{\\left(2 \\right)} \\ln{\\left(\\ln{\\left(x \\right)} \\right)},\\qquad F'(x)=\\frac{\\ln{\\left(2 x \\right)}}{x \\ln{\\left(x \\right)}}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 1.48045301392"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{e}^{e^{2}}=\\left(\\ln{\\left(2 \\right)}^{2} + 2\\right)-\\left(1\\right)=\\ln{\\left(2 \\right)}^{2} + 1"
       }
     ]
   },
@@ -1474,6 +1503,23 @@ window.GENERATED_SOLUTIONS = {
       }
     ]
   },
+  "source-day-136-hard": {
+    "prompt": "\\[\\displaystyle \\int_{-\\infty}^{\\infty} \\frac{\\cos x}{x^{2}+1}\\,dx\\]",
+    "answer": "\\[\\frac{\\pi}{e}\\]",
+    "value": 1.1557273497909217,
+    "steps": [
+      {
+        "title": "Use the Fourier transform of a quadratic denominator",
+        "description": "A contour in the upper half-plane for positive frequency, and evenness for negative frequency, gives this convergent cosine transform.",
+        "math": "\\int_0^\\infty\\frac{\\cos(bu)}{u^2+a^2}\\,du=\\frac{\\pi}{2a}e^{-a|b|},\\qquad a>0"
+      },
+      {
+        "title": "Substitute the parameters",
+        "description": "The integrand is even, so the whole-line integral is twice the half-line integral when applicable.",
+        "math": "a=1,\\quad b=1,\\qquad I=\\frac{\\pi}{e}"
+      }
+    ]
+  },
   "source-day-138-medium": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi} xe^{x}(\\sin x+\\cos x)\\,dx\\]",
     "answer": "\\[- \\frac{e^{\\pi}}{2} - \\frac{1}{2}\\]",
@@ -1647,24 +1693,43 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-141-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/4} \\tan x \\ln(\\cos x)\\,dx\\]",
-    "answer": "\\[\\approx -0.0600566267398\\]",
+    "answer": "\\[- \\frac{\\ln{\\left(2 \\right)}^{2}}{8}\\]",
     "value": -0.06005662673977518,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{4}} \\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\tan{\\left(x \\right)}\\, dx"
+        "title": "Integrate by parts",
+        "description": "Differentiate the first factor and integrate the second, then use the product rule in reverse.",
+        "math": "\\begin{gathered}u=\\ln{\\left(\\cos{\\left(x \\right)} \\right)},\\quad dv=\\tan{\\left(x \\right)}\\,dx,\\quad v=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}\\\\\\int \\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\tan{\\left(x \\right)}\\,dx=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}^{2}-\\int \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx\\end{gathered}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx -0.0600566267398"
+        "title": "Integrate by parts",
+        "description": "Differentiate the first factor and integrate the second, then use the product rule in reverse.",
+        "math": "\\begin{gathered}u=\\ln{\\left(\\cos{\\left(x \\right)} \\right)},\\quad dv=\\frac{\\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx,\\quad v=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}\\\\\\int \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}^{2}-\\int \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx\\end{gathered}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx -0.0600566267398"
+        "title": "Integrate by parts",
+        "description": "Differentiate the first factor and integrate the second, then use the product rule in reverse.",
+        "math": "\\begin{gathered}u=\\ln{\\left(\\cos{\\left(x \\right)} \\right)},\\quad dv=\\frac{\\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx,\\quad v=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}\\\\\\int \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}^{2}-\\int \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx\\end{gathered}"
+      },
+      {
+        "title": "Integrate by parts",
+        "description": "Differentiate the first factor and integrate the second, then use the product rule in reverse.",
+        "math": "\\begin{gathered}u=\\ln{\\left(\\cos{\\left(x \\right)} \\right)},\\quad dv=\\frac{\\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx,\\quad v=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}\\\\\\int \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}^{2}-\\int \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx\\end{gathered}"
+      },
+      {
+        "title": "Integrate by parts",
+        "description": "Differentiate the first factor and integrate the second, then use the product rule in reverse.",
+        "math": "\\begin{gathered}u=\\ln{\\left(\\cos{\\left(x \\right)} \\right)},\\quad dv=\\frac{\\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx,\\quad v=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}\\\\\\int \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx=- \\ln{\\left(\\cos{\\left(x \\right)} \\right)}^{2}-\\int \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\sin{\\left(x \\right)}}{\\cos{\\left(x \\right)}}\\,dx\\end{gathered}"
+      },
+      {
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=- \\frac{\\ln{\\left(\\cos{\\left(x \\right)} \\right)}^{2}}{2},\\qquad F'(x)=\\ln{\\left(\\cos{\\left(x \\right)} \\right)} \\tan{\\left(x \\right)}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{\\frac{\\pi}{4}}=\\left(- \\frac{\\ln{\\left(\\frac{\\sqrt{2}}{2} \\right)}^{2}}{2}\\right)-\\left(0\\right)=- \\frac{\\ln{\\left(2 \\right)}^{2}}{8}"
       }
     ]
   },
@@ -1841,6 +1906,23 @@ window.GENERATED_SOLUTIONS = {
       }
     ]
   },
+  "source-day-145-medium": {
+    "prompt": "\\[\\displaystyle \\int_{0}^{\\frac{\\pi}{2}} \\left(2\\csc(x)-\\frac{\\sin(x)}{1-\\cos(x)}\\right)dx\\]",
+    "answer": "\\[\\ln{\\left(2 \\right)}\\]",
+    "value": 0.6931471805599453,
+    "steps": [
+      {
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
+      },
+      {
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{1}\\frac{2 t}{t^{2} + 1}\\,dt=\\left[\\ln{\\left(t^{2} + 1 \\right)}\\right]_{0}^{1}=\\ln{\\left(2 \\right)}"
+      }
+    ]
+  },
   "source-day-146-easy": {
     "prompt": "\\[\\displaystyle \\int_{1}^{2} \\frac{1}{\\sqrt{x-1}+\\sqrt{(x-1)^{3}}}\\,dx\\]",
     "answer": "\\[\\approx 1.57079632679\\]",
@@ -2013,6 +2095,45 @@ window.GENERATED_SOLUTIONS = {
       }
     ]
   },
+  "source-day-154-easy": {
+    "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/2} \\frac{\\sqrt{\\sin x}}{\\sqrt{\\sin x} + \\sqrt{\\cos x}}\\,dx\\]",
+    "answer": "\\[\\frac{\\pi}{4}\\]",
+    "value": 0.7853981633974483,
+    "steps": [
+      {
+        "title": "Pair points reflected across the midpoint",
+        "description": "Substitute the reflected variable. It swaps the bounds and reverses the differential, so the reflected integrand has the same integral.",
+        "math": "f(x)+f(- x + \\frac{\\pi}{2})=1"
+      },
+      {
+        "title": "Integrate the constant sum",
+        "description": "The sum integrates to twice the original integral. Multiply by the signed interval length and divide by two.",
+        "math": "I=\\frac{\\left(\\frac{\\pi}{2}\\right)\\left(1\\right)}{2}=\\frac{\\pi}{4}"
+      }
+    ]
+  },
+  "source-day-153-easy": {
+    "prompt": "\\[\\displaystyle \\int_{1}^{e} \\frac{(\\ln x + 1)(\\ln^{2} x - \\ln x + 1)}{x}\\,dx\\]",
+    "answer": "\\[\\frac{5}{4}\\]",
+    "value": 1.25,
+    "steps": [
+      {
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\frac{1}{x},\\quad du=- \\frac{1}{x^{2}}\\,dx,\\quad\\int \\frac{\\left(\\ln{\\left(x \\right)} + 1\\right) \\left(\\ln{\\left(x \\right)}^{2} - \\ln{\\left(x \\right)} + 1\\right)}{x}\\,dx=\\int \\frac{- \\ln{\\left(\\frac{1}{u} \\right)}^{3} - 1}{u}\\,du"
+      },
+      {
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\frac{\\ln{\\left(x \\right)}^{4}}{4} + \\ln{\\left(x \\right)},\\qquad F'(x)=\\frac{\\left(\\ln{\\left(x \\right)} + 1\\right) \\left(\\ln{\\left(x \\right)}^{2} - \\ln{\\left(x \\right)} + 1\\right)}{x}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{1}^{e}=\\left(\\frac{5}{4}\\right)-\\left(0\\right)=\\frac{5}{4}"
+      }
+    ]
+  },
   "source-day-155-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/2} (\\sin^{2}x - \\sin^{4}x)\\,dx\\]",
     "answer": "\\[\\frac{\\pi}{16}\\]",
@@ -2153,24 +2274,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-158-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{1/2} \\frac{x^{2}}{(1-x^{2})^{3/2}}\\,dx\\]",
-    "answer": "\\[\\approx 0.0537514935913\\]",
+    "answer": "\\[- \\frac{\\pi}{6} + \\frac{\\sqrt{3}}{3}\\]",
     "value": 0.053751493591326895,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{1 \\cdot \\frac{1}{2}} \\frac{x^{2}}{\\left(1 - x^{2}\\right)^{\\frac{3}{2}}}\\, dx"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=- \\frac{x^{2} \\operatorname{asin}{\\left(x \\right)}}{x^{2} - 1} - \\frac{x \\sqrt{1 - x^{2}}}{x^{2} - 1} + \\frac{\\operatorname{asin}{\\left(x \\right)}}{x^{2} - 1},\\qquad F'(x)=\\frac{x^{2}}{\\left(1 - x^{2}\\right)^{\\frac{3}{2}}}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.0537514935913"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.0537514935913"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{1 \\cdot \\frac{1}{2}}=\\left(- \\operatorname{asin}{\\left(1 \\cdot \\frac{1}{2} \\right)} + \\frac{\\sqrt{3}}{3}\\right)-\\left(0\\right)=- \\frac{\\pi}{6} + \\frac{\\sqrt{3}}{3}"
       }
     ]
   },
@@ -2259,6 +2374,28 @@ window.GENERATED_SOLUTIONS = {
       }
     ]
   },
+  "source-day-159-hard": {
+    "prompt": "\\[\\displaystyle \\int_{-\\infty}^{\\infty} e^{(4x/5-\\ln 2)}\\text{sech}(x)\\,dx\\]",
+    "answer": "\\[\\frac{\\pi}{2 \\left(- \\frac{1}{4} + \\frac{\\sqrt{5}}{4}\\right)}\\]",
+    "value": 5.0832036923152595,
+    "steps": [
+      {
+        "title": "Substitute the exponential",
+        "description": "The condition on the exponential rate guarantees convergence at both ends.",
+        "math": "t=e^{au},\\qquad \\frac{e^{bu}}{\\cosh(au)}\\,du=\\frac{2}{a}\\frac{t^{b/a}}{1+t^2}\\,dt,\\qquad |b|<a"
+      },
+      {
+        "title": "Evaluate the beta integral",
+        "description": "Use the beta integral and the gamma reflection formula.",
+        "math": "\\int_0^\\infty\\frac{t^{b/a}}{1+t^2}\\,dt=\\frac{\\pi}{2\\cos(\\pi b/(2a))}"
+      },
+      {
+        "title": "Substitute the parameters",
+        "description": "Apply the coefficient and simplify.",
+        "math": "I=\\frac{\\pi}{2 \\left(- \\frac{1}{4} + \\frac{\\sqrt{5}}{4}\\right)}"
+      }
+    ]
+  },
   "source-day-160-medium": {
     "prompt": "\\[\\displaystyle \\int_{1}^{\\infty} \\frac{\\sec^{-1}(x)}{x^{2}}\\,dx\\]",
     "answer": "\\[1\\]",
@@ -2273,6 +2410,28 @@ window.GENERATED_SOLUTIONS = {
         "title": "Evaluate at the bounds",
         "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
         "math": "\\left.F(x)\\right|_{1}^{\\infty}=\\left(1\\right)-\\left(0\\right)=1"
+      }
+    ]
+  },
+  "source-day-160-hard": {
+    "prompt": "\\[\\displaystyle \\int_{0}^{\\infty} \\frac{\\cos\\!\\left(x-\\frac{1}{x}\\right)}{x^{2}+1}\\,dx\\]",
+    "answer": "\\[\\frac{\\pi}{2 e^{2}}\\]",
+    "value": 0.21258416579381817,
+    "steps": [
+      {
+        "title": "Substitute the reciprocal difference",
+        "description": "The substitution increases from minus infinity to infinity as the original variable runs from zero to infinity.",
+        "math": "u=x-\\frac{1}{x},\\qquad \\frac{dx}{x^2+1}=\\frac{du}{u^2+4}"
+      },
+      {
+        "title": "Use the Fourier transform of a quadratic denominator",
+        "description": "A contour in the upper half-plane for positive frequency, and evenness for negative frequency, gives this convergent cosine transform.",
+        "math": "\\int_0^\\infty\\frac{\\cos(bu)}{u^2+a^2}\\,du=\\frac{\\pi}{2a}e^{-a|b|},\\qquad a>0"
+      },
+      {
+        "title": "Evaluate the transformed integral",
+        "description": "The transformed integrand is even, so use twice the half-line cosine transform with denominator parameter 2a.",
+        "math": "I=\\frac{\\pi}{2 e^{2}}"
       }
     ]
   },
@@ -2401,24 +2560,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-166-medium": {
     "prompt": "\\[\\displaystyle \\int_{1}^{2} \\frac{\\ln(x)}{(1 + \\ln(x))^{2}} dx\\]",
-    "answer": "\\[\\approx 0.181232218299\\]",
+    "answer": "\\[\\frac{1 - \\ln{\\left(2 \\right)}}{\\ln{\\left(2 \\right)} + 1}\\]",
     "value": 0.1812322182992825,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{1}^{2} \\frac{\\ln{\\left(x \\right)}}{\\left(\\ln{\\left(x \\right)} + 1\\right)^{2}}\\, dx"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\frac{x}{\\ln{\\left(x \\right)} + 1},\\qquad F'(x)=\\frac{\\ln{\\left(x \\right)}}{\\left(\\ln{\\left(x \\right)} + 1\\right)^{2}}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.181232218299"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.181232218299"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{1}^{2}=\\left(\\frac{2}{\\ln{\\left(2 \\right)} + 1}\\right)-\\left(1\\right)=\\frac{1 - \\ln{\\left(2 \\right)}}{\\ln{\\left(2 \\right)} + 1}"
       }
     ]
   },
@@ -2447,24 +2600,33 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-167-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{1} \\frac{e^{2x}(x^2 + x)}{(xe^x)^4 + 1} \\, dx\\]",
-    "answer": "\\[\\approx 0.71813916571\\]",
+    "answer": "\\[\\frac{\\operatorname{atan}{\\left(e^{2} \\right)}}{2}\\]",
     "value": 0.718139165710228,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{1} \\frac{\\left(x^{2} + x\\right) e^{2 x}}{x^{4} e^{4 x} + 1}\\, dx"
+        "title": "Simplify the integrand",
+        "description": "Rewrite the integrand on the given interval before finding an antiderivative.",
+        "math": "\\frac{\\left(x^{2} + x\\right) e^{2 x}}{x^{4} e^{4 x} + 1}=\\frac{x \\left(x + 1\\right) e^{2 x}}{x^{4} e^{4 x} + 1}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.71813916571"
+        "title": "Rewrite before integrating",
+        "description": "Use an equivalent form that exposes a simpler integration rule.",
+        "math": "\\frac{x \\left(x + 1\\right) e^{2 x}}{x^{4} e^{4 x} + 1}=\\frac{x^{2} e^{2 x} + x e^{2 x}}{x^{4} e^{4 x} + 1}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.71813916571"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=x^{2} e^{2 x},\\quad du=2 x^{2} e^{2 x} + 2 x e^{2 x}\\,dx,\\quad\\int \\frac{x^{2} e^{2 x} + x e^{2 x}}{x^{4} e^{4 x} + 1}\\,dx=\\int \\frac{1}{2 u^{2} + 2}\\,du"
+      },
+      {
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\frac{\\operatorname{atan}{\\left(x^{2} e^{2 x} \\right)}}{2},\\qquad F'(x)=\\frac{x \\left(x + 1\\right) e^{2 x}}{x^{4} e^{4 x} + 1}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{1}=\\left(\\frac{\\operatorname{atan}{\\left(e^{2} \\right)}}{2}\\right)-\\left(0\\right)=\\frac{\\operatorname{atan}{\\left(e^{2} \\right)}}{2}"
       }
     ]
   },
@@ -2539,24 +2701,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-168-hard": {
     "prompt": "\\[\\displaystyle \\int_{-\\infty}^{\\infty} \\frac{1}{(x^{4} + 1)^{3}} \\, dx\\]",
-    "answer": "\\[\\approx 1.45782096408\\]",
+    "answer": "\\[\\frac{21 \\sqrt{2} \\pi}{64}\\]",
     "value": 1.4578209640832138,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check both ends separately",
-        "description": "Split the interval at the point shown. Each substitution maps one half to (0, 1], with the original endpoint at zero. Each weighted integrand g includes the absolute Jacobian and has a finite limit there; neither half relies on cancellation with the other.",
-        "math": "\\begin{gathered}\\text{Split at }x=0\\\\x=1 - \\frac{1}{u^{4}},\\quad \\lim_{u\\to0^+}g_{1}(u)=0\\\\x=-1 + \\frac{1}{u^{4}},\\quad \\lim_{u\\to0^+}g_{2}(u)=0\\end{gathered}"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\frac{7 x^{5} + 11 x}{32 x^{8} + 64 x^{4} + 32} - \\frac{21 \\sqrt{2} \\ln{\\left(x^{2} - \\sqrt{2} x + 1 \\right)}}{256} + \\frac{21 \\sqrt{2} \\ln{\\left(x^{2} + \\sqrt{2} x + 1 \\right)}}{256} + \\frac{21 \\sqrt{2} \\operatorname{atan}{\\left(\\sqrt{2} x - 1 \\right)}}{128} + \\frac{21 \\sqrt{2} \\operatorname{atan}{\\left(\\sqrt{2} x + 1 \\right)}}{128},\\qquad F'(x)=\\frac{1}{\\left(x^{4} + 1\\right)^{3}}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 1.45782096408"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 1.45782096408"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{-\\infty}^{\\infty}=\\left(\\frac{21 \\sqrt{2} \\pi}{128}\\right)-\\left(- \\frac{21 \\sqrt{2} \\pi}{128}\\right)=\\frac{21 \\sqrt{2} \\pi}{64}"
       }
     ]
   },
@@ -2938,24 +3094,33 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-187-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\infty} \\frac{\\tan^{-1}(x) \\tan^{-1}\\left(\\frac{1}{x}\\right)}{1+x^{2}} \\, dx\\]",
-    "answer": "\\[\\approx 0.645964097506\\]",
+    "answer": "\\[\\frac{\\pi^{3}}{48}\\]",
     "value": 0.6459640975062463,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check both ends separately",
-        "description": "Split the interval at the point shown. Each substitution maps one half to (0, 1], with the original endpoint at zero. Each weighted integrand g includes the absolute Jacobian and has a finite limit there; neither half relies on cancellation with the other.",
-        "math": "\\begin{gathered}\\text{Split at }x=1\\\\x=u^{4},\\quad \\lim_{u\\to0^+}g_{1}(u)=0\\\\x=\\frac{1}{u^{4}},\\quad \\lim_{u\\to0^+}g_{2}(u)=0\\end{gathered}"
+        "title": "Integrate by parts",
+        "description": "Differentiate the first factor and integrate the second, then use the product rule in reverse.",
+        "math": "\\begin{gathered}u=\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} \\operatorname{atan}{\\left(x \\right)},\\quad dv=\\frac{1}{x^{2} + 1}\\,dx,\\quad v=\\operatorname{atan}{\\left(x \\right)}\\\\\\int \\frac{\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} \\operatorname{atan}{\\left(x \\right)}}{x^{2} + 1}\\,dx=\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} \\operatorname{atan}^{2}{\\left(x \\right)}-\\int \\left(\\frac{\\operatorname{atan}{\\left(\\frac{1}{x} \\right)}}{x^{2} + 1} - \\frac{\\operatorname{atan}{\\left(x \\right)}}{x^{2} \\left(1 + \\frac{1}{x^{2}}\\right)}\\right) \\operatorname{atan}{\\left(x \\right)}\\,dx\\end{gathered}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.645964097506"
+        "title": "Integrate by parts",
+        "description": "Differentiate the first factor and integrate the second, then use the product rule in reverse.",
+        "math": "\\begin{gathered}u=\\operatorname{atan}{\\left(x \\right)},\\quad dv=\\frac{\\operatorname{atan}{\\left(\\frac{1}{x} \\right)}}{x^{2} + 1} - \\frac{\\operatorname{atan}{\\left(x \\right)}}{x^{2} \\left(1 + \\frac{1}{x^{2}}\\right)}\\,dx,\\quad v=- \\frac{\\left(\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} - \\operatorname{atan}{\\left(x \\right)}\\right)^{2}}{4}\\\\\\int \\left(\\frac{\\operatorname{atan}{\\left(\\frac{1}{x} \\right)}}{x^{2} + 1} - \\frac{\\operatorname{atan}{\\left(x \\right)}}{x^{2} \\left(1 + \\frac{1}{x^{2}}\\right)}\\right) \\operatorname{atan}{\\left(x \\right)}\\,dx=- \\frac{\\left(\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} - \\operatorname{atan}{\\left(x \\right)}\\right)^{2} \\operatorname{atan}{\\left(x \\right)}}{4}-\\int - \\frac{\\left(\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} - \\operatorname{atan}{\\left(x \\right)}\\right)^{2}}{4 \\left(x^{2} + 1\\right)}\\,dx\\end{gathered}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.645964097506"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} - \\operatorname{atan}{\\left(x \\right)},\\quad du=- \\frac{1}{x^{2} + 1} - \\frac{1}{x^{2} \\left(1 + \\frac{1}{x^{2}}\\right)}\\,dx,\\quad\\int \\frac{\\left(\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} - \\operatorname{atan}{\\left(x \\right)}\\right)^{2}}{x^{2} + 1}\\,dx=\\int - \\frac{u^{2}}{2}\\,du"
+      },
+      {
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\frac{\\left(\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} - \\operatorname{atan}{\\left(x \\right)}\\right)^{3}}{24} + \\frac{\\left(\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} - \\operatorname{atan}{\\left(x \\right)}\\right)^{2} \\operatorname{atan}{\\left(x \\right)}}{4} + \\operatorname{atan}{\\left(\\frac{1}{x} \\right)} \\operatorname{atan}^{2}{\\left(x \\right)},\\qquad F'(x)=\\frac{\\operatorname{atan}{\\left(\\frac{1}{x} \\right)} \\operatorname{atan}{\\left(x \\right)}}{x^{2} + 1}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{\\infty}=\\left(\\frac{5 \\pi^{3}}{192}\\right)-\\left(\\frac{\\pi^{3}}{192}\\right)=\\frac{\\pi^{3}}{48}"
       }
     ]
   },
@@ -2984,24 +3149,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-188-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\frac{\\pi}{2}} \\frac{\\sin(x)\\cos(x)}{\\left(\\sin(x)+\\cos(x)\\right)^4} \\,dx\\]",
-    "answer": "\\[\\approx 0.166666666667\\]",
+    "answer": "\\[\\frac{1}{6}\\]",
     "value": 0.16666666666666666,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{2}} \\frac{\\sin{\\left(x \\right)} \\cos{\\left(x \\right)}}{\\left(\\sin{\\left(x \\right)} + \\cos{\\left(x \\right)}\\right)^{4}}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.166666666667"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.166666666667"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{1}\\frac{- 4 t^{5} + 4 t}{t^{8} - 8 t^{7} + 20 t^{6} - 8 t^{5} - 26 t^{4} + 8 t^{3} + 20 t^{2} + 8 t + 1}\\,dt=\\left[- \\frac{- 6 t^{4} + 4 t^{3} + 6 t^{2}}{3 t^{6} - 18 t^{5} + 27 t^{4} + 12 t^{3} - 27 t^{2} - 18 t - 3}\\right]_{0}^{1}=\\frac{1}{6}"
       }
     ]
   },
@@ -3097,26 +3256,42 @@ window.GENERATED_SOLUTIONS = {
       }
     ]
   },
-  "source-day-192-hard": {
-    "prompt": "\\[\\displaystyle \\int_{-\\infty}^{\\infty} \\frac{e^{-x^{2}}}{x^{2}+1} dx\\]",
-    "answer": "\\[\\approx 1.34329342165\\]",
-    "value": 1.3432934216467352,
-    "approximate": true,
+  "source-day-192-medium": {
+    "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/4} \\left(1 + \\frac{1 - 2\\cos(x) + \\cos^2(x)}{\\sin^2(x)}\\right)^{-1} \\left(\\frac{\\tan(x)\\cos(x)}{1+\\cos(x)}\\right) dx\\]",
+    "answer": "\\[\\frac{1}{2} - \\frac{\\sqrt{2}}{4}\\]",
+    "value": 0.14644660940672624,
     "steps": [
       {
-        "title": "Check both ends separately",
-        "description": "Split the interval at the point shown. Each substitution maps one half to (0, 1], with the original endpoint at zero. Each weighted integrand g includes the absolute Jacobian and has a finite limit there; neither half relies on cancellation with the other.",
-        "math": "\\begin{gathered}\\text{Split at }x=0\\\\x=1 - \\frac{1}{u^{4}},\\quad \\lim_{u\\to0^+}g_{1}(u)=0\\\\x=-1 + \\frac{1}{u^{4}},\\quad \\lim_{u\\to0^+}g_{2}(u)=0\\end{gathered}"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 1.34329342165"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{-1 + \\sqrt{2}}\\frac{2 t}{t^{4} + 2 t^{2} + 1}\\,dt=\\left[- \\frac{2}{2 t^{2} + 2}\\right]_{0}^{-1 + \\sqrt{2}}=\\frac{1}{2} - \\frac{\\sqrt{2}}{4}"
+      }
+    ]
+  },
+  "source-day-192-hard": {
+    "prompt": "\\[\\displaystyle \\int_{-\\infty}^{\\infty} \\frac{e^{-x^{2}}}{x^{2}+1} dx\\]",
+    "answer": "\\[e \\pi \\operatorname{erfc}{\\left(1 \\right)}\\]",
+    "value": 1.3432934216467352,
+    "steps": [
+      {
+        "title": "Represent the reciprocal as a Laplace integral",
+        "description": "The positive quadratic has no poles, and the nonnegative Gaussian integrals converge, so their order may be exchanged.",
+        "math": "\\frac1{x^{2} + 1}=\\int_0^\\infty e^{-t(x^{2} + 1)}\\,dt"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 1.34329342165"
+        "title": "Integrate the Gaussian first",
+        "description": "Evaluate the integral over the whole real line, then set the square of a new variable equal to the shifted Laplace parameter.",
+        "math": "\\int_{-\\infty}^\\infty e^{-(1+t)x^{2}}\\,dx=\\sqrt{\\frac{\\pi}{1+t}},\\qquad u=1\\sqrt{1+t}"
+      },
+      {
+        "title": "Use the complementary error function",
+        "description": "The remaining Gaussian tail is erfc at the new lower bound.",
+        "math": "I=e \\pi \\operatorname{erfc}{\\left(1 \\right)}"
       }
     ]
   },
@@ -3191,24 +3366,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-195-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/2} \\frac{\\sin^2(x) \\cos^2(x)}{\\left(\\sin^5(x) + \\cos^3(x) \\sin^2(x) + \\sin^3(x) \\cos^2(x) + \\cos^5(x)\\right)^2}\\,dx\\]",
-    "answer": "\\[\\approx 0.333333333333\\]",
+    "answer": "\\[\\frac{1}{3}\\]",
     "value": 0.3333333333333333,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{2}} \\frac{\\sin^{2}{\\left(x \\right)} \\cos^{2}{\\left(x \\right)}}{\\left(\\sin^{5}{\\left(x \\right)} + \\sin^{3}{\\left(x \\right)} \\cos^{2}{\\left(x \\right)} + \\sin^{2}{\\left(x \\right)} \\cos^{3}{\\left(x \\right)} + \\cos^{5}{\\left(x \\right)}\\right)^{2}}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.333333333333"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.333333333333"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{1}\\frac{8 t^{8} - 8 t^{6} - 8 t^{4} + 8 t^{2}}{t^{12} - 6 t^{10} - 16 t^{9} + 15 t^{8} + 48 t^{7} + 44 t^{6} - 48 t^{5} + 15 t^{4} + 16 t^{3} - 6 t^{2} + 1}\\,dt=\\left[- \\frac{8 t^{3}}{3 t^{6} - 9 t^{4} - 24 t^{3} + 9 t^{2} - 3}\\right]_{0}^{1}=\\frac{1}{3}"
       }
     ]
   },
@@ -3449,47 +3618,45 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-204-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{1} \\left[ x^x(\\ln x+1) + \\cos(x^2)\\cdot 2x + \\frac{1}{1+x^2} \\right]dx\\]",
-    "answer": "\\[\\approx 1.62686914821\\]",
+    "answer": "\\[\\frac{\\pi}{4} + \\sin{\\left(1 \\right)}\\]",
     "value": 1.6268691482053448,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check both ends separately",
-        "description": "Split the interval at the point shown. Each substitution maps one half to (0, 1], with the original endpoint at zero. Each weighted integrand g includes the absolute Jacobian and has a finite limit there; neither half relies on cancellation with the other.",
-        "math": "\\begin{gathered}\\text{Split at }x=\\frac{1}{2}\\\\x=\\frac{u^{4}}{2},\\quad \\lim_{u\\to0^+}g_{1}(u)=0\\\\x=1 - \\frac{u^{4}}{2},\\quad \\lim_{u\\to0^+}g_{2}(u)=0\\end{gathered}"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=x^{2},\\quad du=2 x\\,dx,\\quad\\int x \\cos{\\left(x^{2} \\right)}\\,dx=\\int \\frac{\\cos{\\left(u \\right)}}{2}\\,du"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 1.62686914821"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=x^{x},\\quad du=x^{x} \\left(\\ln{\\left(x \\right)} + 1\\right)\\,dx,\\quad\\int x^{x} \\left(\\ln{\\left(x \\right)} + 1\\right)\\,dx=\\int 1\\,du"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 1.62686914821"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=x^{x} + \\sin{\\left(x^{2} \\right)} + \\operatorname{atan}{\\left(x \\right)},\\qquad F'(x)=2 x \\cos{\\left(x^{2} \\right)} + x^{x} \\left(\\ln{\\left(x \\right)} + 1\\right) + \\frac{1}{x^{2} + 1}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{1}=\\left(\\frac{\\pi}{4} + \\sin{\\left(1 \\right)} + 1\\right)-\\left(1\\right)=\\frac{\\pi}{4} + \\sin{\\left(1 \\right)}"
       }
     ]
   },
   "source-day-204-medium": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/2} \\frac{1}{(\\sin(x) + \\sec(x))} dx\\]",
-    "answer": "\\[\\approx 0.760345996301\\]",
+    "answer": "\\[\\ln{\\left(\\left(\\frac{\\sqrt{3} + 2}{2 - \\sqrt{3}}\\right)^{\\frac{\\sqrt{3}}{6}} \\right)}\\]",
     "value": 0.7603459963009463,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check both ends separately",
-        "description": "Split the interval at the point shown. Each substitution maps one half to (0, 1], with the original endpoint at zero. Each weighted integrand g includes the absolute Jacobian and has a finite limit there; neither half relies on cancellation with the other.",
-        "math": "\\begin{gathered}\\text{Split at }x=\\frac{\\pi}{4}\\\\x=\\frac{\\pi u^{4}}{4},\\quad \\lim_{u\\to0^+}g_{1}(u)=0\\\\x=- \\frac{\\pi u^{4}}{4} + \\frac{\\pi}{2},\\quad \\lim_{u\\to0^+}g_{2}(u)=0\\end{gathered}"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.760345996301"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.760345996301"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{1}\\frac{2 - 2 t^{2}}{t^{4} - 2 t^{3} + 2 t^{2} + 2 t + 1}\\,dt=\\left[\\frac{\\sqrt{3} \\ln{\\left(t^{2} + t \\left(-1 + \\sqrt{3}\\right) - \\sqrt{3} + 2 \\right)}}{6} - \\frac{\\sqrt{3} \\ln{\\left(t^{2} + t \\left(- \\sqrt{3} - 1\\right) + \\sqrt{3} + 2 \\right)}}{6} + \\operatorname{atan}{\\left(\\frac{2 t}{-1 + \\sqrt{3}} + 1 \\right)} - \\operatorname{atan}{\\left(\\frac{2 t}{1 + \\sqrt{3}} - 1 \\right)}\\right]_{0}^{1}=\\ln{\\left(\\left(\\frac{\\sqrt{3} + 2}{2 - \\sqrt{3}}\\right)^{\\frac{\\sqrt{3}}{6}} \\right)}"
       }
     ]
   },
@@ -3716,24 +3883,28 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-214-easy": {
     "prompt": "\\[\\displaystyle \\int_{1}^{2}\\frac{2x^2(x+1)-3}{x(x^3+2x^2+5x+3)}\\,dx\\]",
-    "answer": "\\[\\approx 0.276253376628\\]",
+    "answer": "\\[\\ln{\\left(\\frac{29}{22} \\right)}\\]",
     "value": 0.2762533766281582,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{1}^{2} \\frac{2 x^{2} \\left(x + 1\\right) - 3}{x \\left(x^{3} + 2 x^{2} + 5 x + 3\\right)}\\, dx"
+        "title": "Split into partial fractions",
+        "description": "Rewrite the rational function as simpler terms that can be integrated separately.",
+        "math": "\\frac{2 x^{2} \\left(x + 1\\right) - 3}{x \\left(x^{3} + 2 x^{2} + 5 x + 3\\right)}=\\frac{3 x^{2} + 4 x + 5}{x^{3} + 2 x^{2} + 5 x + 3} - \\frac{1}{x}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.276253376628"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=x^{3} + 2 x^{2} + 5 x + 3,\\quad du=3 x^{2} + 4 x + 5\\,dx,\\quad\\int \\frac{3 x^{2} + 4 x + 5}{x^{3} + 2 x^{2} + 5 x + 3}\\,dx=\\int \\frac{1}{u}\\,du"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.276253376628"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=- \\ln{\\left(x \\right)} + \\ln{\\left(x^{3} + 2 x^{2} + 5 x + 3 \\right)},\\qquad F'(x)=\\frac{3 x^{2} + 4 x + 5}{x^{3} + 2 x^{2} + 5 x + 3} - \\frac{1}{x}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{1}^{2}=\\left(- \\ln{\\left(2 \\right)} + \\ln{\\left(29 \\right)}\\right)-\\left(\\ln{\\left(11 \\right)}\\right)=\\ln{\\left(\\frac{29}{22} \\right)}"
       }
     ]
   },
@@ -3997,24 +4168,28 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-224-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\frac{\\pi}{4}} \\tan^{3}(x) \\, dx\\]",
-    "answer": "\\[\\approx 0.15342640972\\]",
+    "answer": "\\[\\frac{1}{2} - \\frac{\\ln{\\left(2 \\right)}}{2}\\]",
     "value": 0.15342640972002736,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{4}} \\tan^{3}{\\left(x \\right)}\\, dx"
+        "title": "Rewrite before integrating",
+        "description": "Use an equivalent form that exposes a simpler integration rule.",
+        "math": "\\tan^{3}{\\left(x \\right)}=\\left(\\sec^{2}{\\left(x \\right)} - 1\\right) \\tan{\\left(x \\right)}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.15342640972"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\sec^{2}{\\left(x \\right)},\\quad du=2 \\tan{\\left(x \\right)} \\sec^{2}{\\left(x \\right)}\\,dx,\\quad\\int \\left(\\sec^{2}{\\left(x \\right)} - 1\\right) \\tan{\\left(x \\right)}\\,dx=\\int \\frac{u - 1}{2 u}\\,du"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.15342640972"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=- \\frac{\\ln{\\left(\\sec^{2}{\\left(x \\right)} \\right)}}{2} + \\frac{\\sec^{2}{\\left(x \\right)}}{2},\\qquad F'(x)=\\tan^{3}{\\left(x \\right)}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{\\frac{\\pi}{4}}=\\left(1 - \\frac{\\ln{\\left(2 \\right)}}{2}\\right)-\\left(\\frac{1}{2}\\right)=\\frac{1}{2} - \\frac{\\ln{\\left(2 \\right)}}{2}"
       }
     ]
   },
@@ -4351,24 +4526,28 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-235-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\frac{\\pi}{24}} \\sin^{5}(12x) \\cos^{4}(12x) \\, dx\\]",
-    "answer": "\\[\\approx 0.0021164021164\\]",
+    "answer": "\\[\\frac{2}{945}\\]",
     "value": 0.0021164021164021165,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{24}} \\sin^{5}{\\left(12 x \\right)} \\cos^{4}{\\left(12 x \\right)}\\, dx"
+        "title": "Rewrite before integrating",
+        "description": "Use an equivalent form that exposes a simpler integration rule.",
+        "math": "\\sin^{5}{\\left(12 x \\right)} \\cos^{4}{\\left(12 x \\right)}=\\left(1 - \\cos^{2}{\\left(12 x \\right)}\\right)^{2} \\sin{\\left(12 x \\right)} \\cos^{4}{\\left(12 x \\right)}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.0021164021164"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\cos{\\left(12 x \\right)},\\quad du=- 12 \\sin{\\left(12 x \\right)}\\,dx,\\quad\\int \\left(1 - \\cos^{2}{\\left(12 x \\right)}\\right)^{2} \\sin{\\left(12 x \\right)} \\cos^{4}{\\left(12 x \\right)}\\,dx=\\int - \\frac{u^{8}}{12} + \\frac{u^{6}}{6} - \\frac{u^{4}}{12}\\,du"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.0021164021164"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=- \\frac{\\cos^{9}{\\left(12 x \\right)}}{108} + \\frac{\\cos^{7}{\\left(12 x \\right)}}{42} - \\frac{\\cos^{5}{\\left(12 x \\right)}}{60},\\qquad F'(x)=\\sin^{5}{\\left(12 x \\right)} \\cos^{4}{\\left(12 x \\right)}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{\\frac{\\pi}{24}}=\\left(0\\right)-\\left(- \\frac{2}{945}\\right)=\\frac{2}{945}"
       }
     ]
   },
@@ -4414,6 +4593,33 @@ window.GENERATED_SOLUTIONS = {
         "title": "Evaluate at the bounds",
         "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
         "math": "\\left.F(x)\\right|_{0}^{1}=\\left(- \\frac{1}{4} + \\frac{\\pi}{8}\\right)-\\left(0\\right)=- \\frac{1}{4} + \\frac{\\pi}{8}"
+      }
+    ]
+  },
+  "source-day-237-medium": {
+    "prompt": "\\[\\displaystyle \\int_{0}^{1} \\arcsin\\left(\\sqrt{1 - \\sqrt{x}}\\right) dx\\]",
+    "answer": "\\[\\frac{3 \\pi}{16}\\]",
+    "value": 0.5890486225480862,
+    "steps": [
+      {
+        "title": "Integrate by parts",
+        "description": "Differentiate the first factor and integrate the second, then use the product rule in reverse.",
+        "math": "\\begin{gathered}u=\\operatorname{asin}{\\left(\\sqrt{1 - \\sqrt{x}} \\right)},\\quad dv=1\\,dx,\\quad v=x\\\\\\int \\operatorname{asin}{\\left(\\sqrt{1 - \\sqrt{x}} \\right)}\\,dx=x \\operatorname{asin}{\\left(\\sqrt{1 - \\sqrt{x}} \\right)}-\\int - \\frac{\\sqrt[4]{x}}{4 \\sqrt{1 - \\sqrt{x}}}\\,dx\\end{gathered}"
+      },
+      {
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\sqrt[4]{x},\\quad du=\\frac{1}{4 x^{\\frac{3}{4}}}\\,dx,\\quad\\int \\frac{\\sqrt[4]{x}}{\\sqrt{1 - \\sqrt{x}}}\\,dx=\\int \\frac{4 u^{4}}{\\sqrt{1 - u^{2}}}\\,du"
+      },
+      {
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=x \\operatorname{asin}{\\left(\\sqrt{1 - \\sqrt{x}} \\right)} + \\sqrt{1 - \\sqrt{x}} \\left(- \\frac{x^{\\frac{3}{4}}}{4} - \\frac{3 \\sqrt[4]{x}}{8}\\right) + \\frac{3 \\operatorname{asin}{\\left(\\sqrt[4]{x} \\right)}}{8},\\qquad F'(x)=\\operatorname{asin}{\\left(\\sqrt{1 - \\sqrt{x}} \\right)}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{1}=\\left(\\frac{3 \\pi}{16}\\right)-\\left(0\\right)=\\frac{3 \\pi}{16}"
       }
     ]
   },
@@ -4568,24 +4774,40 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-244-easy": {
     "prompt": "\\[\\displaystyle \\int_{2}^{3} \\frac{1}{x \\ln(ex) \\sqrt{\\ln(ex)-1}} \\, dx\\]",
-    "answer": "\\[\\approx 0.229245867094\\]",
+    "answer": "\\[- 2 \\operatorname{atan}{\\left(\\sqrt{\\ln{\\left(2 \\right)}} \\right)} + 2 \\operatorname{atan}{\\left(\\sqrt{\\ln{\\left(3 \\right)}} \\right)}\\]",
     "value": 0.22924586709394376,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{2}^{3} \\frac{1}{x \\sqrt{\\ln{\\left(e x \\right)} - 1} \\ln{\\left(e x \\right)}}\\, dx"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\frac{1}{x},\\quad du=- \\frac{1}{x^{2}}\\,dx,\\quad\\int \\frac{1}{x \\sqrt{\\ln{\\left(e x \\right)} - 1} \\ln{\\left(e x \\right)}}\\,dx=\\int - \\frac{1}{u \\ln{\\left(\\frac{1}{u} \\right)}^{\\frac{3}{2}} + u \\sqrt{\\ln{\\left(\\frac{1}{u} \\right)}}}\\,du"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.229245867094"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=2 \\operatorname{atan}{\\left(\\sqrt{\\ln{\\left(x \\right)}} \\right)},\\qquad F'(x)=\\frac{1}{x \\sqrt{\\ln{\\left(e x \\right)} - 1} \\ln{\\left(e x \\right)}}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.229245867094"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{2}^{3}=\\left(2 \\operatorname{atan}{\\left(\\sqrt{\\ln{\\left(3 \\right)}} \\right)}\\right)-\\left(2 \\operatorname{atan}{\\left(\\sqrt{\\ln{\\left(2 \\right)}} \\right)}\\right)=- 2 \\operatorname{atan}{\\left(\\sqrt{\\ln{\\left(2 \\right)}} \\right)} + 2 \\operatorname{atan}{\\left(\\sqrt{\\ln{\\left(3 \\right)}} \\right)}"
+      }
+    ]
+  },
+  "source-day-243-easy": {
+    "prompt": "\\[\\displaystyle \\int_{0}^{\\frac{\\pi}{3}} \\frac{2 \\ln(10) \\sin(x) \\log_{10} (e^{\\sec^{2}(x)-1})}{\\cos^{3}(x)} dx\\]",
+    "answer": "\\[\\frac{9}{2}\\]",
+    "value": 4.5,
+    "steps": [
+      {
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
+      },
+      {
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{\\frac{\\sqrt{3}}{3}}\\frac{- 32 t^{5} - 32 t^{3}}{t^{10} - 5 t^{8} + 10 t^{6} - 10 t^{4} + 5 t^{2} - 1}\\,dt=\\left[\\frac{8 t^{4}}{t^{8} - 4 t^{6} + 6 t^{4} - 4 t^{2} + 1}\\right]_{0}^{\\frac{\\sqrt{3}}{3}}=\\frac{9}{2}"
       }
     ]
   },
@@ -4778,24 +5000,23 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-253-medium": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\infty} \\frac{x^{2}(1+x^{2})}{(1+x^{2}+x^{4})^{2}} dx\\]",
-    "answer": "\\[\\approx 0.302299894039\\]",
+    "answer": "\\[\\frac{\\sqrt{3} \\pi}{18}\\]",
     "value": 0.3022998940390363,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check both ends separately",
-        "description": "Split the interval at the point shown. Each substitution maps one half to (0, 1], with the original endpoint at zero. Each weighted integrand g includes the absolute Jacobian and has a finite limit there; neither half relies on cancellation with the other.",
-        "math": "\\begin{gathered}\\text{Split at }x=1\\\\x=u^{4},\\quad \\lim_{u\\to0^+}g_{1}(u)=0\\\\x=\\frac{1}{u^{4}},\\quad \\lim_{u\\to0^+}g_{2}(u)=0\\end{gathered}"
+        "title": "Split into partial fractions",
+        "description": "Rewrite the rational function as simpler terms that can be integrated separately.",
+        "math": "\\frac{x^{2} \\left(x^{2} + 1\\right)}{\\left(x^{4} + x^{2} + 1\\right)^{2}}=- \\frac{x}{4 \\left(x^{2} + x + 1\\right)^{2}} + \\frac{x}{4 \\left(x^{2} - x + 1\\right)^{2}}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.302299894039"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\frac{x^{3} - x}{6 x^{4} + 6 x^{2} + 6} + \\frac{\\sqrt{3} \\left(2 \\operatorname{atan}{\\left(\\frac{\\sqrt{3} x}{3} \\right)} + 2 \\operatorname{atan}{\\left(\\frac{\\sqrt{3} x^{3}}{3} + \\frac{2 \\sqrt{3} x}{3} \\right)}\\right)}{36},\\qquad F'(x)=- \\frac{x}{4 \\left(x^{2} + x + 1\\right)^{2}} + \\frac{x}{4 \\left(x^{2} - x + 1\\right)^{2}}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.302299894039"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{\\infty}=\\left(\\frac{\\sqrt{3} \\pi}{18}\\right)-\\left(0\\right)=\\frac{\\sqrt{3} \\pi}{18}"
       }
     ]
   },
@@ -5350,6 +5571,23 @@ window.GENERATED_SOLUTIONS = {
       }
     ]
   },
+  "source-day-278-easy": {
+    "prompt": "\\[\\displaystyle \\int_{\\frac{\\pi}{6}}^{\\frac{\\pi}{2}} \\frac{\\csc^{2}(x) (\\csc^{2}(x) + 1)}{\\sin^{2}(x) \\tan(x)} dx\\]",
+    "answer": "\\[\\frac{57}{4}\\]",
+    "value": 14.25,
+    "steps": [
+      {
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
+      },
+      {
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{2 - \\sqrt{3}}^{1}\\frac{- t^{12} - 8 t^{10} - 13 t^{8} + 13 t^{4} + 8 t^{2} + 1}{64 t^{7}}\\,dt=\\left[- \\frac{t^{6}}{384} - \\frac{t^{4}}{32} - \\frac{13 t^{2}}{128} - \\frac{39 t^{4} + 12 t^{2} + 1}{384 t^{6}}\\right]_{2 - \\sqrt{3}}^{1}=\\frac{57}{4}"
+      }
+    ]
+  },
   "source-day-279-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/4} \\tan(\\cot^{-1}(\\tan^{-1}(\\cot(x)))) \\, dx\\]",
     "answer": "\\[\\ln{\\left(2 \\right)}\\]",
@@ -5680,6 +5918,23 @@ window.GENERATED_SOLUTIONS = {
       }
     ]
   },
+  "source-day-291-medium": {
+    "prompt": "\\[\\displaystyle \\int_{1/2}^{1} \\frac{\\sqrt{1-x^{2}}(x^{2}+1)}{x^{2}} dx\\]",
+    "answer": "\\[- \\frac{\\pi}{6} + \\frac{7 \\sqrt{3}}{8}\\]",
+    "value": 0.9919456810244688,
+    "steps": [
+      {
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\frac{x \\sqrt{1 - x^{2}}}{2} - \\frac{\\operatorname{asin}{\\left(x \\right)}}{2} - \\frac{\\sqrt{1 - x^{2}}}{x},\\qquad F'(x)=\\frac{\\sqrt{1 - x^{2}} \\left(x^{2} + 1\\right)}{x^{2}}"
+      },
+      {
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{1 \\cdot \\frac{1}{2}}^{1}=\\left(- \\frac{\\pi}{4}\\right)-\\left(- \\frac{7 \\sqrt{3}}{8} - \\frac{\\operatorname{asin}{\\left(1 \\cdot \\frac{1}{2} \\right)}}{2}\\right)=- \\frac{\\pi}{6} + \\frac{7 \\sqrt{3}}{8}"
+      }
+    ]
+  },
   "source-day-292-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\infty} \\frac{x}{(x^{4} + 1)(x^{\\pi} + 1)} dx\\]",
     "answer": "\\[\\approx 0.392699081699\\]",
@@ -5874,24 +6129,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-302-easy": {
     "prompt": "\\[\\displaystyle \\int_{-\\frac{\\pi}{2}}^{\\frac{\\pi}{2}} \\frac{\\cos(x)}{2-\\cos^{2}(x)} dx\\]",
-    "answer": "\\[\\approx 1.57079632679\\]",
+    "answer": "\\[- 2 \\operatorname{atan}{\\left(\\frac{1}{2} \\right)} + 2 \\operatorname{atan}{\\left(3 \\right)}\\]",
     "value": 1.5707963267948966,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{- \\frac{\\pi}{2}}^{\\frac{\\pi}{2}} \\frac{\\cos{\\left(x \\right)}}{2 - \\cos^{2}{\\left(x \\right)}}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 1.57079632679"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 1.57079632679"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{-1}^{1}\\frac{2 - 2 t^{2}}{t^{4} + 6 t^{2} + 1}\\,dt=\\left[- \\operatorname{atan}{\\left(\\frac{t}{2} \\right)} + \\operatorname{atan}{\\left(\\frac{t^{3}}{2} + \\frac{5 t}{2} \\right)}\\right]_{-1}^{1}=- 2 \\operatorname{atan}{\\left(\\frac{1}{2} \\right)} + 2 \\operatorname{atan}{\\left(3 \\right)}"
       }
     ]
   },
@@ -6079,24 +6328,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-306-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\frac{\\pi}{4}} \\frac{1}{\\tan^{2}(x) + 3} dx\\]",
-    "answer": "\\[\\approx 0.241549134679\\]",
+    "answer": "\\[\\frac{\\sqrt{3} \\operatorname{atan}{\\left(- \\frac{\\sqrt{6}}{2} + \\frac{\\sqrt{3}}{2} \\right)}}{6} + \\frac{\\sqrt{3} \\operatorname{atan}{\\left(- \\frac{8 \\sqrt{6}}{3} + \\frac{11 \\sqrt{3}}{3} \\right)}}{6} + \\frac{\\pi}{8}\\]",
     "value": 0.241549134679206,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{4}} \\frac{1}{\\tan^{2}{\\left(x \\right)} + 3}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.241549134679"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.241549134679"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{-1 + \\sqrt{2}}\\frac{2 t^{4} - 4 t^{2} + 2}{3 t^{6} + t^{4} + t^{2} + 3}\\,dt=\\left[\\frac{\\sqrt{3} \\left(- 2 \\operatorname{atan}{\\left(\\frac{\\sqrt{3} t}{2} \\right)} - 2 \\operatorname{atan}{\\left(\\frac{\\sqrt{3} t^{3}}{2} + \\frac{\\sqrt{3} t}{6} \\right)}\\right)}{12} + \\operatorname{atan}{\\left(t \\right)}\\right]_{0}^{-1 + \\sqrt{2}}=\\frac{\\sqrt{3} \\operatorname{atan}{\\left(- \\frac{\\sqrt{6}}{2} + \\frac{\\sqrt{3}}{2} \\right)}}{6} + \\frac{\\sqrt{3} \\operatorname{atan}{\\left(- \\frac{8 \\sqrt{6}}{3} + \\frac{11 \\sqrt{3}}{3} \\right)}}{6} + \\frac{\\pi}{8}"
       }
     ]
   },
@@ -6462,24 +6705,23 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-320-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{e^{\\sqrt{\\ln(e+1)}}-1} \\frac{2\\ln(1+x)}{1+x} e^{(\\ln(1+x))^2} dx\\]",
-    "answer": "\\[\\approx 2.71828182846\\]",
+    "answer": "\\[e\\]",
     "value": 2.718281828459045,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{-1 + e^{\\sqrt{\\ln{\\left(1 + e \\right)}}}} \\frac{2 e^{\\ln{\\left(x + 1 \\right)}^{2}} \\ln{\\left(x + 1 \\right)}}{x + 1}\\, dx"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=x + 1,\\quad du=1\\,dx,\\quad\\int \\frac{e^{\\ln{\\left(x + 1 \\right)}^{2}} \\ln{\\left(x + 1 \\right)}}{x + 1}\\,dx=\\int \\frac{e^{\\ln{\\left(u \\right)}^{2}} \\ln{\\left(u \\right)}}{u}\\,du"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 2.71828182846"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=e^{\\ln{\\left(x + 1 \\right)}^{2}},\\qquad F'(x)=\\frac{2 e^{\\ln{\\left(x + 1 \\right)}^{2}} \\ln{\\left(x + 1 \\right)}}{x + 1}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 2.71828182846"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{0}^{-1 + e^{\\sqrt{\\ln{\\left(1 + e \\right)}}}}=\\left(1 + e\\right)-\\left(1\\right)=e"
       }
     ]
   },
@@ -7030,24 +7272,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-339-medium": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\frac{\\pi}{3}} \\frac{1}{\\sin^{6}(x) + \\cos^{6}(x)} dx\\]",
-    "answer": "\\[\\approx 2.42786827465\\]",
+    "answer": "\\[- \\operatorname{atan}{\\left(\\frac{\\sqrt{3}}{45} \\right)} + \\operatorname{atan}{\\left(\\frac{\\sqrt{3}}{6} \\right)} + \\operatorname{atan}{\\left(\\frac{133 \\sqrt{3}}{135} \\right)} + \\operatorname{atan}{\\left(\\frac{103 \\sqrt{3}}{81} \\right)}\\]",
     "value": 2.4278682746450277,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{3}} \\frac{1}{\\sin^{6}{\\left(x \\right)} + \\cos^{6}{\\left(x \\right)}}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 2.42786827465"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 2.42786827465"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{\\frac{\\sqrt{3}}{3}}\\frac{2 t^{6} + 6 t^{4} + 6 t^{2} + 2}{t^{8} - 8 t^{6} + 30 t^{4} - 8 t^{2} + 1}\\,dt=\\left[\\operatorname{atan}{\\left(\\frac{t}{2} \\right)} + \\operatorname{atan}{\\left(\\frac{t^{3}}{10} - \\frac{t}{10} \\right)} + \\operatorname{atan}{\\left(\\frac{t^{5}}{8} - \\frac{17 t^{3}}{20} + \\frac{129 t}{40} \\right)} + \\operatorname{atan}{\\left(\\frac{5 t^{7}}{8} - \\frac{39 t^{5}}{8} + \\frac{143 t^{3}}{8} - \\frac{13 t}{8} \\right)}\\right]_{0}^{\\frac{\\sqrt{3}}{3}}=- \\operatorname{atan}{\\left(\\frac{\\sqrt{3}}{45} \\right)} + \\operatorname{atan}{\\left(\\frac{\\sqrt{3}}{6} \\right)} + \\operatorname{atan}{\\left(\\frac{133 \\sqrt{3}}{135} \\right)} + \\operatorname{atan}{\\left(\\frac{103 \\sqrt{3}}{81} \\right)}"
       }
     ]
   },
@@ -7855,24 +8091,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-368-medium": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\frac{\\pi}{4}} \\frac{1}{1+\\sec(x)+\\tan(x)} dx\\]",
-    "answer": "\\[\\approx 0.313525489789\\]",
+    "answer": "\\[- \\frac{\\ln{\\left(2 \\right)}}{2} - \\frac{\\ln{\\left(2 - \\sqrt{2} \\right)}}{2} + \\frac{\\pi}{8}\\]",
     "value": 0.31352548978853667,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{4}} \\frac{1}{\\tan{\\left(x \\right)} + \\sec{\\left(x \\right)} + 1}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.313525489789"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.313525489789"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{-1 + \\sqrt{2}}\\frac{1 - t}{t^{2} + 1}\\,dt=\\left[- \\frac{\\ln{\\left(t^{2} + 1 \\right)}}{2} + \\operatorname{atan}{\\left(t \\right)}\\right]_{0}^{-1 + \\sqrt{2}}=- \\frac{\\ln{\\left(2 \\right)}}{2} - \\frac{\\ln{\\left(2 - \\sqrt{2} \\right)}}{2} + \\frac{\\pi}{8}"
       }
     ]
   },
@@ -8010,24 +8240,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-373-easy": {
     "prompt": "\\[\\displaystyle \\int_{\\pi/6}^{\\pi/4} \\frac{\\cos^{4}(x) - \\sin^{4}(x)}{2\\sin(x)\\cos(x)\\tan(x)} dx\\]",
-    "answer": "\\[\\approx 0.104226015985\\]",
+    "answer": "\\[\\frac{- 3 \\sqrt{3} - 3 \\sqrt{2} + \\left(1 - \\sqrt{2}\\right) \\left(2 - \\sqrt{3}\\right) \\left(-9 - \\pi + 3 \\sqrt{2} + 3 \\sqrt{3}\\right) + 9}{12 \\left(1 - \\sqrt{2}\\right) \\left(2 - \\sqrt{3}\\right)}\\]",
     "value": 0.10422601598528922,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{\\frac{\\pi}{6}}^{\\frac{\\pi}{4}} \\frac{- \\sin^{4}{\\left(x \\right)} + \\cos^{4}{\\left(x \\right)}}{2 \\sin{\\left(x \\right)} \\cos{\\left(x \\right)} \\tan{\\left(x \\right)}}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.104226015985"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.104226015985"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{2 - \\sqrt{3}}^{-1 + \\sqrt{2}}\\frac{t^{4} - 6 t^{2} + 1}{4 t^{4} + 4 t^{2}}\\,dt=\\left[\\frac{t}{4} - 2 \\operatorname{atan}{\\left(t \\right)} - \\frac{1}{4 t}\\right]_{2 - \\sqrt{3}}^{-1 + \\sqrt{2}}=\\frac{- 3 \\sqrt{3} - 3 \\sqrt{2} + \\left(1 - \\sqrt{2}\\right) \\left(2 - \\sqrt{3}\\right) \\left(-9 - \\pi + 3 \\sqrt{2} + 3 \\sqrt{3}\\right) + 9}{12 \\left(1 - \\sqrt{2}\\right) \\left(2 - \\sqrt{3}\\right)}"
       }
     ]
   },
@@ -8102,24 +8326,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-377-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/2} \\frac{\\sin^{4}(x)+\\cos^{2}(x)}{\\cos^{4}(x)+\\sin^{2}(x)} \\, dx\\]",
-    "answer": "\\[\\approx 1.57079632679\\]",
+    "answer": "\\[\\frac{\\pi}{2}\\]",
     "value": 1.5707963267948966,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{2}} \\frac{\\sin^{4}{\\left(x \\right)} + \\cos^{2}{\\left(x \\right)}}{\\sin^{2}{\\left(x \\right)} + \\cos^{4}{\\left(x \\right)}}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature with four panels per piece and add their areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 1.57079632679"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature with three panels per piece agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 1.57079632679"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{1}\\frac{2}{t^{2} + 1}\\,dt=\\left[2 \\operatorname{atan}{\\left(t \\right)}\\right]_{0}^{1}=\\frac{\\pi}{2}"
       }
     ]
   },
@@ -8256,24 +8474,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-382-easy": {
     "prompt": "\\[\\displaystyle \\int_{1}^{e} x^{2x}e^{-2x}\\ln(x)\\,dx\\]",
-    "answer": "\\[\\approx 0.432332358382\\]",
+    "answer": "\\[- \\frac{1 - e^{2}}{2 e^{2}}\\]",
     "value": 0.43233235838169365,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{1}^{e} x^{2 x} e^{- 2 x} \\ln{\\left(x \\right)}\\, dx"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=\\frac{x^{2 x} e^{- 2 x}}{2},\\qquad F'(x)=x^{2 x} e^{- 2 x} \\ln{\\left(x \\right)}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.432332358382"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.432332358382"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{1}^{e}=\\left(\\frac{1}{2}\\right)-\\left(\\frac{1}{2 e^{2}}\\right)=- \\frac{1 - e^{2}}{2 e^{2}}"
       }
     ]
   },
@@ -8361,24 +8573,23 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-388-easy": {
     "prompt": "\\[\\displaystyle \\int_{-1/2}^{1/2} \\pi \\cos^{-1}(\\sin(\\pi x)) \\cos(\\pi x) \\, dx\\]",
-    "answer": "\\[\\approx 3.14159265359\\]",
+    "answer": "\\[\\pi\\]",
     "value": 3.141592653589793,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{- \\frac{1}{2}}^{1 \\cdot \\frac{1}{2}} \\pi \\cos{\\left(\\pi x \\right)} \\operatorname{acos}{\\left(\\sin{\\left(\\pi x \\right)} \\right)}\\, dx"
+        "title": "Use substitution (reverse chain rule)",
+        "description": "Differentiate the inner expression and replace the matching factor and differential.",
+        "math": "u=\\sin{\\left(\\pi x \\right)},\\quad du=\\pi \\cos{\\left(\\pi x \\right)}\\,dx,\\quad\\int \\cos{\\left(\\pi x \\right)} \\operatorname{acos}{\\left(\\sin{\\left(\\pi x \\right)} \\right)}\\,dx=\\int \\frac{\\operatorname{acos}{\\left(u \\right)}}{\\pi}\\,du"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 3.14159265359"
+        "title": "Find and verify an antiderivative",
+        "description": "Symbolic integration gives the expression below. Differentiating it recovers the integrand.",
+        "math": "F(x)=- \\sqrt{1 - \\sin^{2}{\\left(\\pi x \\right)}} + \\sin{\\left(\\pi x \\right)} \\operatorname{acos}{\\left(\\sin{\\left(\\pi x \\right)} \\right)},\\qquad F'(x)=\\pi \\cos{\\left(\\pi x \\right)} \\operatorname{acos}{\\left(\\sin{\\left(\\pi x \\right)} \\right)}"
       },
       {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 3.14159265359"
+        "title": "Evaluate at the bounds",
+        "description": "Take the endpoint limits from inside the interval and subtract the lower value from the upper value.",
+        "math": "\\left.F(x)\\right|_{- \\frac{1}{2}}^{1 \\cdot \\frac{1}{2}}=\\left(0\\right)-\\left(- \\pi\\right)=\\pi"
       }
     ]
   },
@@ -8583,6 +8794,23 @@ window.GENERATED_SOLUTIONS = {
       }
     ]
   },
+  "source-day-397-medium": {
+    "prompt": "\\[\\displaystyle \\int_{0}^{\\frac{\\pi}{2}} \\frac{1}{\\sin^{2}(x)+\\cos^{2}(x)+\\tan^{2}(x)+\\cot^{2}(x)+\\sec^{2}(x)+\\csc^{2}(x)} dx\\]",
+    "answer": "\\[- \\frac{\\pi}{2} + \\frac{\\sqrt{14} \\operatorname{atan}{\\left(\\frac{\\sqrt{14}}{14} \\right)}}{7} + \\frac{\\sqrt{14} \\operatorname{atan}{\\left(\\frac{\\sqrt{14}}{7} \\right)}}{7} + \\frac{\\sqrt{14} \\operatorname{atan}{\\left(\\frac{11 \\sqrt{14}}{28} \\right)}}{7} + \\frac{\\sqrt{14} \\operatorname{atan}{\\left(\\frac{12 \\sqrt{14}}{7} \\right)}}{7}\\]",
+    "value": 0.10845558156781736,
+    "steps": [
+      {
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
+      },
+      {
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{1}\\frac{4 t^{6} - 8 t^{4} + 4 t^{2}}{t^{10} + 3 t^{8} + 12 t^{6} + 12 t^{4} + 3 t^{2} + 1}\\,dt=\\left[\\frac{\\sqrt{14} \\left(2 \\operatorname{atan}{\\left(\\frac{\\sqrt{14} t}{14} \\right)} + 2 \\operatorname{atan}{\\left(\\frac{\\sqrt{14} t^{3}}{70} + \\frac{9 \\sqrt{14} t}{70} \\right)} + 2 \\operatorname{atan}{\\left(\\frac{\\sqrt{14} t^{5}}{56} + \\frac{2 \\sqrt{14} t^{3}}{35} + \\frac{89 \\sqrt{14} t}{280} \\right)} + 2 \\operatorname{atan}{\\left(\\frac{5 \\sqrt{14} t^{7}}{56} + \\frac{11 \\sqrt{14} t^{5}}{56} + \\frac{53 \\sqrt{14} t^{3}}{56} + \\frac{27 \\sqrt{14} t}{56} \\right)}\\right)}{14} - 2 \\operatorname{atan}{\\left(t \\right)}\\right]_{0}^{1}=- \\frac{\\pi}{2} + \\frac{\\sqrt{14} \\operatorname{atan}{\\left(\\frac{\\sqrt{14}}{14} \\right)}}{7} + \\frac{\\sqrt{14} \\operatorname{atan}{\\left(\\frac{\\sqrt{14}}{7} \\right)}}{7} + \\frac{\\sqrt{14} \\operatorname{atan}{\\left(\\frac{11 \\sqrt{14}}{28} \\right)}}{7} + \\frac{\\sqrt{14} \\operatorname{atan}{\\left(\\frac{12 \\sqrt{14}}{7} \\right)}}{7}"
+      }
+    ]
+  },
   "source-day-398-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{1} \\frac{\\ln(1+x)}{\\ln((1+x)(2-x))} dx\\]",
     "answer": "\\[\\approx 0.5\\]",
@@ -8716,24 +8944,18 @@ window.GENERATED_SOLUTIONS = {
   },
   "source-day-403-medium": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi/2} \\frac{1}{12 + \\sin(x)} dx\\]",
-    "answer": "\\[\\approx 0.124379813431\\]",
+    "answer": "\\[\\frac{2 \\sqrt{143} \\left(- \\operatorname{atan}{\\left(\\frac{\\sqrt{143}}{143} \\right)} + \\operatorname{atan}{\\left(\\frac{\\sqrt{143}}{11} \\right)}\\right)}{143}\\]",
     "value": 0.1243798134308393,
-    "approximate": true,
     "steps": [
       {
-        "title": "Check the interval",
-        "description": "The integrand is continuous on the closed interval, so the definite integral exists.",
-        "math": "I=\\int\\limits_{0}^{\\frac{\\pi}{2}} \\frac{1}{\\sin{\\left(x \\right)} + 12}\\, dx"
+        "title": "Use the tangent half-angle substitution",
+        "description": "On this interval the substitution is increasing and continuous. Replace both trigonometric functions and the differential.",
+        "math": "t=\\tan\\frac{x}2,\\quad \\sin(x)=\\frac{2t}{1+t^2},\\quad \\cos(x)=\\frac{1-t^2}{1+t^2},\\quad dx=\\frac{2\\,dt}{1+t^2}"
       },
       {
-        "title": "Estimate the integral",
-        "description": "Use tanh\u2013sinh quadrature on four panels and add their signed areas.",
-        "math": "I_{\\mathrm{TS}}\\approx 0.124379813431"
-      },
-      {
-        "title": "Cross-check with a different method",
-        "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
-        "math": "I_{\\mathrm{GL}}\\approx 0.124379813431"
+        "title": "Integrate the resulting rational function",
+        "description": "The transformed integrand and its antiderivative are checked on the interior; endpoint limits are taken from inside the interval.",
+        "math": "I=\\int_{0}^{1}\\frac{1}{6 t^{2} + t + 6}\\,dt=\\left[\\frac{2 \\sqrt{143} \\operatorname{atan}{\\left(\\frac{12 \\sqrt{143} t}{143} + \\frac{\\sqrt{143}}{143} \\right)}}{143}\\right]_{0}^{1}=\\frac{2 \\sqrt{143} \\left(- \\operatorname{atan}{\\left(\\frac{\\sqrt{143}}{143} \\right)} + \\operatorname{atan}{\\left(\\frac{\\sqrt{143}}{11} \\right)}\\right)}{143}"
       }
     ]
   },
@@ -9162,6 +9384,23 @@ window.GENERATED_SOLUTIONS = {
       }
     ]
   },
+  "source-day-423-hard": {
+    "prompt": "\\[\\displaystyle \\int_{-\\infty}^{\\infty} \\frac{\\operatorname{sech}(x)}{\\sec(x)} dx\\]",
+    "answer": "\\[\\frac{\\pi}{\\cosh{\\left(\\frac{\\pi}{2} \\right)}}\\]",
+    "value": 1.2520403312521475,
+    "steps": [
+      {
+        "title": "Apply the hyperbolic secant Fourier transform",
+        "description": "The exponential decay of the hyperbolic secant makes the integral absolutely convergent.",
+        "math": "\\int_{-\\infty}^{\\infty}\\frac{\\cos(bu)}{\\cosh(au)}\\,du=\\frac{\\pi}{a\\cosh(\\pi b/(2a))},\\qquad a>0"
+      },
+      {
+        "title": "Substitute the parameters",
+        "description": "Apply the coefficient and simplify.",
+        "math": "I=\\frac{\\pi}{\\cosh{\\left(\\frac{\\pi}{2} \\right)}}"
+      }
+    ]
+  },
   "source-day-425-easy": {
     "prompt": "\\[\\displaystyle \\int_{0}^{\\pi} \\frac{x}{1 + \\cos^{2}(x)} dx\\]",
     "answer": "\\[\\approx 3.48943209982\\]",
@@ -9228,6 +9467,23 @@ window.GENERATED_SOLUTIONS = {
         "title": "Cross-check with a different method",
         "description": "Gauss\u2013Legendre quadrature on three panels agrees. This is a numerical estimate, not an exact expression or a rigorous error bound.",
         "math": "I_{\\mathrm{GL}}\\approx 0.508645214885"
+      }
+    ]
+  },
+  "source-day-427-easy": {
+    "prompt": "\\[\\displaystyle \\int_{0}^{2\\pi} e^{\\cos(\\theta)} \\sin(\\sin(\\theta)) \\, d\\theta\\]",
+    "answer": "\\[0\\]",
+    "value": 0.0,
+    "steps": [
+      {
+        "title": "Pair points reflected across the midpoint",
+        "description": "Substitute the reflected variable. It swaps the bounds and reverses the differential, so the reflected integrand has the same integral.",
+        "math": "f(\\theta)+f(- \\theta + 2 \\pi)=0"
+      },
+      {
+        "title": "Integrate the constant sum",
+        "description": "The sum integrates to twice the original integral. Multiply by the signed interval length and divide by two.",
+        "math": "I=\\frac{\\left(2 \\pi\\right)\\left(0\\right)}{2}=0"
       }
     ]
   },
